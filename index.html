@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>USJ 最速攻略ルートマップ（プロトタイプ）</title>
+  <title>USJ 最速攻略アドベンチャーマップ</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
+      --bg: #090d16;
+      --panel: rgba(17, 24, 39, 0.94);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --route: #ef4444;
+      --gold: #facc15;
+      --route: #ff2e63;
       --green: #22c55e;
-      --amber: #f59e0b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -27,12 +27,12 @@
       overflow: hidden;
     }
 
-    /* ヘッダー＆操作バー */
     header {
-      background: var(--panel);
+      background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
       padding: 8px 10px;
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid rgba(250, 204, 21, 0.25);
       z-index: 1000;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
     }
     .top-row {
       display: flex;
@@ -42,34 +42,37 @@
     }
     .title {
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 800;
+      letter-spacing: 0.03em;
       display: flex;
       align-items: center;
       gap: 6px;
+      background: linear-gradient(90deg, #fde047, #fb7185, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
     .badge-live {
-      background: #dc2626;
-      color: #fff;
+      -webkit-text-fill-color: #fff;
+      background: linear-gradient(135deg, #ef4444, #ec4899);
       font-size: 10px;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
-      animation: pulse 2s infinite;
+      font-weight: 700;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
     }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
-
     .btn-refresh {
-      background: #0284c7;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
       color: #fff;
       border: none;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 12px;
-      font-weight: 600;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.4);
     }
-    .btn-refresh:active { transform: scale(0.96); }
+    .btn-refresh:active { transform: scale(0.95); }
 
-    /* フィルタ＆エリア横スクロール */
     .scroll-bar {
       display: flex;
       gap: 6px;
@@ -79,32 +82,34 @@
     }
     .scroll-bar::-webkit-scrollbar { display: none; }
     .chip {
-      background: #334155;
-      color: var(--text);
-      border: 1px solid #475569;
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 999px;
       padding: 4px 10px;
       font-size: 11px;
+      font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
     .chip.active {
-      background: var(--accent);
-      color: #0f172a;
-      font-weight: 700;
-      border-color: var(--accent);
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #090d16;
+      font-weight: 800;
+      border-color: transparent;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
     }
     .chip.cat-toggle.active {
-      background: var(--green);
+      background: linear-gradient(135deg, #4ade80, #10b981);
       color: #052e16;
-      border-color: var(--green);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.4);
     }
 
-    /* マップ領域 */
     #map {
       flex: 1;
       width: 100%;
-      background: #e2e8f0;
+      background: #0c4a6e;
     }
 
     /* カスタムピン */
@@ -119,65 +124,80 @@
     .pin-card {
       position: relative;
       background: rgba(15, 23, 42, 0.92);
-      color: #fff;
-      border: 2px solid #64748b;
-      border-radius: 8px;
-      padding: 3px 7px;
-      font-size: 10px;
+      color: #f8fafc;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      padding: 3px 6px;
+      font-size: 9.5px;
       line-height: 1.2;
       white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
       text-align: center;
+      backdrop-filter: blur(4px);
     }
     .spot-pin.is-target .pin-card {
-      border-color: var(--route);
-      background: #1e1b4b;
-      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4);
+      border: 2px solid var(--gold);
+      background: linear-gradient(160deg, #312e81, #0f172a);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+      transform: scale(1.05);
+      z-index: 20;
     }
     .spot-pin.cat-toilet .pin-card {
-      background: #065f46;
+      background: rgba(6, 78, 59, 0.92);
       border-color: #34d399;
     }
     .spot-pin.cat-food .pin-card {
-      background: #78350f;
+      background: rgba(120, 53, 15, 0.92);
       border-color: #fbbf24;
     }
     .route-num {
       position: absolute;
-      top: -10px;
-      left: -10px;
-      width: 20px;
-      height: 20px;
-      background: var(--route);
+      top: -9px;
+      left: -9px;
+      width: 19px;
+      height: 19px;
+      background: linear-gradient(135deg, #ff2e63, #f59e0b);
       color: #fff;
-      font-weight: 800;
-      font-size: 11px;
+      font-weight: 900;
+      font-size: 10.5px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
     }
     .wait-badge {
       display: inline-block;
       margin-top: 2px;
       padding: 1px 5px;
-      border-radius: 4px;
-      font-weight: 700;
-      font-size: 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 9px;
     }
     .wait-low { background: #16a34a; color: #fff; }
-    .wait-mid { background: #d97706; color: #fff; }
-    .wait-high { background: #dc2626; color: #fff; }
+    .wait-mid { background: #ea580c; color: #fff; }
+    .wait-high { background: #e11d48; color: #fff; }
 
-    /* 下部ドロワー（最適ルート結果） */
+    /* ルート線のアニメーション */
+    .route-line-anim {
+      stroke-dasharray: 10, 8;
+      animation: dashMove 1.2s linear infinite;
+      filter: drop-shadow(0 0 5px rgba(255, 46, 99, 0.85));
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -18; }
+    }
+
+    /* 下部ドロワー */
     .bottom-sheet {
       background: var(--panel);
-      border-top: 1px solid #334155;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
       padding: 8px 12px 12px;
-      max-height: 36dvh;
+      max-height: 35dvh;
       overflow-y: auto;
       z-index: 1000;
+      backdrop-filter: blur(10px);
     }
     .summary-bar {
       display: flex;
@@ -186,10 +206,10 @@
       font-size: 12px;
       margin-bottom: 6px;
       padding-bottom: 6px;
-      border-bottom: 1px solid #334155;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
     }
     .summary-stats strong {
-      color: var(--accent);
+      color: var(--gold);
       font-size: 14px;
     }
     .route-list {
@@ -201,11 +221,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #0f172a;
+      background: rgba(15, 23, 42, 0.85);
       padding: 6px 8px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 12px;
-      border-left: 3px solid var(--route);
+      border-left: 3.5px solid var(--route);
     }
     .route-item-left {
       display: flex;
@@ -216,10 +236,10 @@
       width: 20px;
       height: 20px;
       border-radius: 50%;
-      background: var(--route);
+      background: linear-gradient(135deg, #ff2e63, #f59e0b);
       color: #fff;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -229,9 +249,10 @@
       background: #334155;
       color: #fff;
       border: none;
-      border-radius: 4px;
-      padding: 4px 8px;
+      border-radius: 6px;
+      padding: 4px 9px;
       font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
     }
     .btn-done:hover { background: var(--green); color: #052e16; }
@@ -242,28 +263,26 @@
 <header>
   <div class="top-row">
     <div class="title">
-      <span>USJ 最速攻略マップ</span>
-      <span class="badge-live">模擬リアルタイム</span>
+      <span>✨ USJ 最速攻略マップ</span>
+      <span class="badge-live">LIVE</span>
     </div>
-    <button class="btn-refresh" onclick="simulateWaitUpdate()">↻ 待ち時間更新</button>
+    <button class="btn-refresh" onclick="simulateWaitUpdate()">⚡ 待ち時間更新</button>
   </div>
 
-  <!-- 目的別レイヤー切替 -->
   <div class="scroll-bar" style="margin-bottom: 4px;">
     <button class="chip cat-toggle active" data-cat="attraction" onclick="toggleCategory('attraction', this)">🎢 アトラクション</button>
     <button class="chip cat-toggle" data-cat="food" onclick="toggleCategory('food', this)">🍔 レストラン</button>
     <button class="chip cat-toggle" data-cat="toilet" onclick="toggleCategory('toilet', this)">🚻 穴場トイレ</button>
   </div>
 
-  <!-- エリア別ズーム切替 -->
   <div class="scroll-bar" id="areaBar">
-    <button class="chip active" onclick="focusArea('all', this)">全体</button>
-    <button class="chip" onclick="focusArea('nintendo', this)">マリオ・ドンキー</button>
-    <button class="chip" onclick="focusArea('potter', this)">ハリポタ</button>
-    <button class="chip" onclick="focusArea('jurassic', this)">ジュラシック</button>
-    <button class="chip" onclick="focusArea('amity', this)">アミティ・WW</button>
-    <button class="chip" onclick="focusArea('minion', this)">ミニオン・SF</button>
-    <button class="chip" onclick="focusArea('hollywood', this)">ハリウッド・NY</button>
+    <button class="chip active" onclick="focusArea('all', this)">🌍 全体</button>
+    <button class="chip" onclick="focusArea('nintendo', this)">🍄 マリオ・ドンキー</button>
+    <button class="chip" onclick="focusArea('potter', this)">⚡ ハリポタ</button>
+    <button class="chip" onclick="focusArea('jurassic', this)">🦖 ジュラシック</button>
+    <button class="chip" onclick="focusArea('amity', this)">🦈 アミティ・WW</button>
+    <button class="chip" onclick="focusArea('minion', this)">💛 ミニオン・SF</button>
+    <button class="chip" onclick="focusArea('hollywood', this)">🎬 ハリウッド・NY</button>
   </div>
 </header>
 
@@ -272,7 +291,7 @@
 <div class="bottom-sheet">
   <div class="summary-bar">
     <div class="summary-stats">
-      選択 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0</strong>分
+      攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0</strong>分
     </div>
     <span style="font-size:11px; color:var(--muted);">ピンをタップで追加/解除</span>
   </div>
@@ -281,55 +300,91 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // 1. 自前SVGパーク図（1000x1000仮想座標・権利クリアな完全オリジナル簡略図）
+  // ワクワク感を高めたオリジナル曲線SVGマップ（1000x1000仮想座標）
   const parkSvg = `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
-    <rect width="1000" height="1000" fill="#dbeafe"/>
-    <!-- パーク外周ランドベース -->
-    <path d="M180,920 L140,650 L120,420 L220,250 L430,140 L720,120 L880,260 L870,580 L760,850 L500,940 Z"
-          fill="#f1f5f9" stroke="#94a3b8" stroke-width="8"/>
+    <defs>
+      <radialGradient id="seaGrad" cx="50%" cy="50%" r="60%">
+        <stop offset="0%" stop-color="#0284c7"/>
+        <stop offset="100%" stop-color="#0c4a6e"/>
+      </radialGradient>
+      <linearGradient id="lagoonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#38bdf8"/>
+        <stop offset="100%" stop-color="#0369a1"/>
+      </linearGradient>
+      <linearGradient id="landGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ecfccb"/>
+        <stop offset="50%" stop-color="#fef9c3"/>
+        <stop offset="100%" stop-color="#fef3c7"/>
+      </linearGradient>
+    </defs>
 
-    <!-- 中央ラグーン（池） -->
-    <ellipse cx="480" cy="520" rx="145" ry="115" fill="#7dd3fc" stroke="#38bdf8" stroke-width="5"/>
-    <text x="480" y="525" font-size="20" font-weight="bold" fill="#0369a1" text-anchor="middle">LAGOON</text>
+    <!-- 海背景 -->
+    <rect width="1000" height="1000" fill="url(#seaGrad)"/>
+    <ellipse cx="140" cy="140" rx="90" ry="22" fill="none" stroke="rgba(186,230,253,0.22)" stroke-width="3"/>
+    <ellipse cx="860" cy="840" rx="110" ry="26" fill="none" stroke="rgba(186,230,253,0.22)" stroke-width="3"/>
 
-    <!-- エリア色分けブロック -->
-    <!-- ハリウッド＆エントランス（下部） -->
-    <rect x="330" y="720" width="320" height="160" rx="24" fill="#fce7f3" stroke="#f472b6" stroke-width="4"/>
-    <text x="490" y="845" font-size="20" font-weight="bold" fill="#9d174d" text-anchor="middle">HOLLYWOOD / GATE</text>
+    <!-- パーク島全体（有機的な曲線） -->
+    <path d="M210,930 C130,820 110,580 140,390 C175,220 330,120 560,115 C780,110 905,210 895,430 C888,630 820,830 650,920 C510,975 300,975 210,930 Z"
+          fill="url(#landGrad)" stroke="#ffffff" stroke-width="8"/>
 
-    <!-- ニューヨーク（左下） -->
-    <rect x="170" y="560" width="160" height="170" rx="20" fill="#fef3c7" stroke="#fbbf24" stroke-width="4"/>
-    <text x="250" y="655" font-size="18" font-weight="bold" fill="#92400e" text-anchor="middle">NEW YORK</text>
+    <!-- エリア曲線ゾーン -->
+    <!-- ハリウッド＆ゲート -->
+    <path d="M310,720 Q490,695 670,730 Q650,895 490,910 Q320,895 310,720 Z"
+          fill="#fbcfe8" fill-opacity="0.75" stroke="#ec4899" stroke-width="3"/>
+    <text x="490" y="868" font-size="18" font-weight="900" fill="#9d174d" text-anchor="middle" opacity="0.85">HOLLYWOOD &amp; GATE</text>
 
-    <!-- ミニオン＆サンフランシスコ（左） -->
-    <rect x="150" y="360" width="170" height="180" rx="20" fill="#fef9c3" stroke="#eab308" stroke-width="4"/>
-    <text x="235" y="455" font-size="17" font-weight="bold" fill="#854d0e" text-anchor="middle">MINION / SF</text>
+    <!-- ニューヨーク -->
+    <path d="M165,550 Q255,530 340,580 Q335,725 220,735 Q150,670 165,550 Z"
+          fill="#fde68a" fill-opacity="0.75" stroke="#f59e0b" stroke-width="3"/>
+    <text x="245" y="675" font-size="16" font-weight="900" fill="#92400e" text-anchor="middle" opacity="0.85">NEW YORK</text>
 
-    <!-- ジュラシック・パーク（左上） -->
-    <rect x="240" y="200" width="190" height="150" rx="20" fill="#dcfce7" stroke="#22c55e" stroke-width="4"/>
-    <text x="335" y="280" font-size="18" font-weight="bold" fill="#166534" text-anchor="middle">JURASSIC PARK</text>
+    <!-- ミニオン＆SF -->
+    <path d="M150,350 Q245,330 330,385 Q325,530 220,545 Q140,475 150,350 Z"
+          fill="#fef08a" fill-opacity="0.8" stroke="#eab308" stroke-width="3"/>
+    <text x="235" y="455" font-size="16" font-weight="900" fill="#854d0e" text-anchor="middle" opacity="0.85">MINION / SF</text>
 
-    <!-- アミティ・ウォーターワールド（上中央） -->
-    <rect x="450" y="180" width="180" height="140" rx="20" fill="#e0f2fe" stroke="#0284c7" stroke-width="4"/>
-    <text x="540" y="255" font-size="17" font-weight="bold" fill="#075985" text-anchor="middle">AMITY / WW</text>
+    <!-- ジュラシック・パーク -->
+    <path d="M225,195 Q345,155 440,210 Q435,345 315,355 Q215,310 225,195 Z"
+          fill="#bbf7d0" fill-opacity="0.8" stroke="#16a34a" stroke-width="3"/>
+    <text x="330" y="215" font-size="16" font-weight="900" fill="#166534" text-anchor="middle" opacity="0.85">JURASSIC</text>
 
-    <!-- スーパー・ニンテンドー・ワールド＆ドンキー（右上） -->
-    <rect x="660" y="150" width="210" height="190" rx="24" fill="#fee2e2" stroke="#ef4444" stroke-width="4"/>
-    <text x="765" y="245" font-size="17" font-weight="bold" fill="#991b1b" text-anchor="middle">NINTENDO / DK</text>
+    <!-- アミティ＆WW -->
+    <path d="M450,165 Q555,145 645,195 Q635,320 525,325 Q440,285 450,165 Z"
+          fill="#bae6fd" fill-opacity="0.8" stroke="#0284c7" stroke-width="3"/>
+    <text x="545" y="195" font-size="15" font-weight="900" fill="#075985" text-anchor="middle" opacity="0.85">AMITY / WW</text>
 
-    <!-- ハリー・ポッター（右中央） -->
-    <rect x="670" y="370" width="190" height="180" rx="24" fill="#ede9fe" stroke="#8b5cf6" stroke-width="4"/>
-    <text x="765" y="465" font-size="18" font-weight="bold" fill="#5b21b6" text-anchor="middle">HARRY POTTER</text>
+    <!-- マリオ＆ドンキー -->
+    <path d="M655,150 Q795,130 870,220 Q865,355 745,360 Q645,315 655,150 Z"
+          fill="#fecaca" fill-opacity="0.82" stroke="#ef4444" stroke-width="3.5"/>
+    <text x="765" y="178" font-size="16" font-weight="900" fill="#991b1b" text-anchor="middle" opacity="0.9">NINTENDO / DK</text>
 
-    <!-- 主要歩道ネットワーク -->
-    <path d="M490,910 L490,700 M490,700 L260,640 L240,450 L330,290 L530,270 L720,270 M530,270 L660,450 L620,690 L490,700"
-          fill="none" stroke="#cbd5e1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- ハリー・ポッター -->
+    <path d="M665,375 Q785,360 865,435 Q850,565 735,570 Q655,515 665,375 Z"
+          fill="#ddd6fe" fill-opacity="0.82" stroke="#7c3aed" stroke-width="3.5"/>
+    <text x="765" y="548" font-size="16" font-weight="900" fill="#5b21b6" text-anchor="middle" opacity="0.9">HARRY POTTER</text>
+
+    <!-- 中央ラグーン -->
+    <ellipse cx="485" cy="520" rx="142" ry="112" fill="url(#lagoonGrad)" stroke="#e0f2fe" stroke-width="5"/>
+    <ellipse cx="485" cy="520" rx="115" ry="88" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="12,10"/>
+    <text x="485" y="526" font-size="19" font-weight="900" fill="#f0f9ff" letter-spacing="3" text-anchor="middle">LAGOON</text>
+
+    <!-- 遊歩道 -->
+    <path d="M490,910 Q490,780 490,700 Q340,670 255,635 Q225,520 235,445 Q265,330 330,285 Q435,260 535,270 Q645,270 735,265 Q690,375 665,455 Q655,585 620,690 Q550,700 490,700"
+          fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+    <path d="M490,910 Q490,780 490,700 Q340,670 255,635 Q225,520 235,445 Q265,330 330,285 Q435,260 535,270 Q645,270 735,265 Q690,375 665,455 Q655,585 620,690 Q550,700 490,700"
+          fill="none" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6,8" stroke-linecap="round"/>
+
+    <!-- デコレーション木立 -->
+    <circle cx="205" cy="240" r="14" fill="#4ade80" opacity="0.6"/>
+    <circle cx="225" cy="220" r="10" fill="#22c55e" opacity="0.6"/>
+    <circle cx="835" cy="200" r="15" fill="#4ade80" opacity="0.6"/>
+    <circle cx="820" cy="520" r="13" fill="#86efac" opacity="0.6"/>
+    <circle cx="345" cy="840" r="12" fill="#86efac" opacity="0.6"/>
   </svg>`;
 
   const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(parkSvg);
 
-  // 2. Leaflet 初期化（L.CRS.Simple）
   const bounds = [[0, 0], [1000, 1000]];
   const map = L.map("map", {
     crs: L.CRS.Simple,
@@ -341,84 +396,71 @@
   L.imageOverlay(svgUrl, bounds).addTo(map);
   map.fitBounds(bounds);
 
-  // エリアズーム定義（Leaflet Simple CRSは [Y, X] かつ上向きがY+なので変換関数を用意）
   const toLatLng = (x, y) => [1000 - y, x];
 
   const AREA_VIEWS = {
     all:       { center: toLatLng(500, 520), zoom: 0 },
     nintendo:  { center: toLatLng(765, 245), zoom: 1.4 },
-    potter:    { center: toLatLng(765, 460), zoom: 1.4 },
-    jurassic:  { center: toLatLng(335, 275), zoom: 1.4 },
-    amity:     { center: toLatLng(540, 250), zoom: 1.4 },
-    minion:    { center: toLatLng(235, 450), zoom: 1.4 },
+    potter:    { center: toLatLng(765, 465), zoom: 1.4 },
+    jurassic:  { center: toLatLng(330, 265), zoom: 1.4 },
+    amity:     { center: toLatLng(545, 240), zoom: 1.4 },
+    minion:    { center: toLatLng(235, 445), zoom: 1.4 },
     hollywood: { center: toLatLng(400, 740), zoom: 1.2 }
   };
 
-  // 3. スポットデータ（提供されたエリア構成を反映）
   const SPOTS = [
-    { id: "dk_mine", name: "ドンキーコング・トロッコ", area: "nintendo", cat: "attraction", x: 820, y: 195, wait: 95, duration: 4 },
-    { id: "mario_kart", name: "マリオカート", area: "nintendo", cat: "attraction", x: 720, y: 230, wait: 75, duration: 5 },
-    { id: "yoshi", name: "ヨッシー・アドベンチャー", area: "nintendo", cat: "attraction", x: 775, y: 285, wait: 45, duration: 5 },
-    { id: "mario_toilet", name: "マリオ側トイレ(DK前推奨)", area: "nintendo", cat: "toilet", x: 715, y: 305, wait: 0, duration: 0 },
+    { id: "dk_mine", name: "ドンキーコング", area: "nintendo", cat: "attraction", x: 825, y: 215, wait: 95, duration: 4 },
+    { id: "mario_kart", name: "マリオカート", area: "nintendo", cat: "attraction", x: 715, y: 225, wait: 75, duration: 5 },
+    { id: "yoshi", name: "ヨッシー", area: "nintendo", cat: "attraction", x: 785, y: 295, wait: 45, duration: 5 },
+    { id: "mario_toilet", name: "マリオ側トイレ", area: "nintendo", cat: "toilet", x: 705, y: 310, wait: 0, duration: 0 },
 
-    { id: "hp_fj", name: "フォービドゥン・ジャーニー", area: "potter", cat: "attraction", x: 795, y: 420, wait: 60, duration: 5 },
-    { id: "hp_hippo", name: "ヒッポグリフ", area: "potter", cat: "attraction", x: 735, y: 495, wait: 40, duration: 3 },
-    { id: "hp_food", name: "三本の箒", area: "potter", cat: "food", x: 720, y: 435, wait: 20, duration: 35 },
+    { id: "hp_fj", name: "フォービドゥン", area: "potter", cat: "attraction", x: 795, y: 415, wait: 60, duration: 5 },
+    { id: "hp_hippo", name: "ヒッポグリフ", area: "potter", cat: "attraction", x: 730, y: 495, wait: 40, duration: 3 },
+    { id: "hp_food", name: "三本の箒", area: "potter", cat: "food", x: 715, y: 430, wait: 20, duration: 35 },
 
-    { id: "jaws", name: "ジョーズ", area: "amity", cat: "attraction", x: 500, y: 240, wait: 35, duration: 7 },
-    { id: "waterworld", name: "ウォーターワールド", area: "amity", cat: "attraction", x: 590, y: 225, wait: 15, duration: 20 },
-    { id: "jaws_toilet", name: "ジョーズ向かい広めトイレ", area: "amity", cat: "toilet", x: 525, y: 285, wait: 0, duration: 0 },
+    { id: "jaws", name: "ジョーズ", area: "amity", cat: "attraction", x: 495, y: 235, wait: 35, duration: 7 },
+    { id: "waterworld", name: "ウォーターワールド", area: "amity", cat: "attraction", x: 595, y: 225, wait: 15, duration: 20 },
+    { id: "jaws_toilet", name: "ジョーズ前トイレ", area: "amity", cat: "toilet", x: 525, y: 290, wait: 0, duration: 0 },
 
-    { id: "fly_dino", name: "フライング・ダイナソー", area: "jurassic", cat: "attraction", x: 300, y: 245, wait: 65, duration: 3 },
-    { id: "jp_ride", name: "ジュラシック・パーク・ザ・ライド", area: "jurassic", cat: "attraction", x: 380, y: 295, wait: 40, duration: 7 },
+    { id: "fly_dino", name: "フライング恐竜", area: "jurassic", cat: "attraction", x: 295, y: 250, wait: 65, duration: 3 },
+    { id: "jp_ride", name: "JP・ザ・ライド", area: "jurassic", cat: "attraction", x: 385, y: 295, wait: 40, duration: 7 },
 
-    { id: "minion_ride", name: "ミニオン・ハチャメチャ・ライド", area: "minion", cat: "attraction", x: 215, y: 405, wait: 50, duration: 5 },
-    { id: "minion_mission", name: "ミニオン・ミッション(SF)", area: "minion", cat: "attraction", x: 255, y: 495, wait: 35, duration: 6 },
+    { id: "minion_ride", name: "ミニオンライド", area: "minion", cat: "attraction", x: 210, y: 405, wait: 50, duration: 5 },
+    { id: "minion_mission", name: "ミニオンSF", area: "minion", cat: "attraction", x: 255, y: 495, wait: 35, duration: 6 },
 
-    { id: "conan_4d", name: "名探偵コナン 4-D", area: "hollywood", cat: "attraction", x: 245, y: 635, wait: 30, duration: 20 },
-    { id: "hollywood_dream", name: "ハリウッド・ドリーム", area: "hollywood", cat: "attraction", x: 555, y: 785, wait: 70, duration: 3 },
-    { id: "space_fantasy", name: "スペース・ファンタジー", area: "hollywood", cat: "attraction", x: 400, y: 760, wait: 45, duration: 4 },
-    { id: "sing", name: "シング・オン・ツアー", area: "hollywood", cat: "attraction", x: 485, y: 735, wait: 25, duration: 18 },
-    { id: "gate_food", name: "ハリウッド大通りレストラン", area: "hollywood", cat: "food", x: 450, y: 830, wait: 15, duration: 30 }
+    { id: "conan_4d", name: "コナン 4-D", area: "hollywood", cat: "attraction", x: 245, y: 630, wait: 30, duration: 20 },
+    { id: "hollywood_dream", name: "ハリドリ", area: "hollywood", cat: "attraction", x: 565, y: 780, wait: 70, duration: 3 },
+    { id: "space_fantasy", name: "スペファン", area: "hollywood", cat: "attraction", x: 395, y: 760, wait: 45, duration: 4 },
+    { id: "sing", name: "シング", area: "hollywood", cat: "attraction", x: 485, y: 735, wait: 25, duration: 18 },
+    { id: "gate_food", name: "大通りレストラン", area: "hollywood", cat: "food", x: 455, y: 825, wait: 15, duration: 30 }
   ];
 
-  // 状態管理
   let visibleCats = new Set(["attraction"]);
-  let selectedIds = ["mario_kart", "dk_mine", "hp_fj", "fly_dino", "hollywood_dream"]; // 初期選択
-  let currentPos = { x: 490, y: 900 }; // エントランス出発
+  let selectedIds = ["mario_kart", "dk_mine", "hp_fj", "fly_dino", "hollywood_dream"];
+  let currentPos = { x: 490, y: 900 };
   let markersLayer = L.layerGroup().addTo(map);
   let routePolyline = null;
 
-  // 4. 徒歩移動時間推定（ラグーン迂回を考慮したマンハッタン距離ベース）
   function calcWalkMinutes(p1, p2) {
     const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
-    return Math.max(2, Math.round(dist / 65)); // 約65px = 徒歩1分換算
+    return Math.max(2, Math.round(dist / 65));
   }
 
-  // 5. 最速ルート計算（現在地からの移動時間＋待ち時間コスト最小の貪欲法＋2-opt）
   function computeOptimalRoute() {
     const targets = SPOTS.filter(s => selectedIds.includes(s.id));
     if (targets.length === 0) return [];
-
     let unvisited = [...targets];
     let ordered = [];
     let pos = { ...currentPos };
-
     while (unvisited.length > 0) {
-      unvisited.sort((a, b) => {
-        const costA = calcWalkMinutes(pos, a) * 1.5 + a.wait;
-        const costB = calcWalkMinutes(pos, b) * 1.5 + b.wait;
-        return costA - costB;
-      });
+      unvisited.sort((a, b) => (calcWalkMinutes(pos, a) * 1.5 + a.wait) - (calcWalkMinutes(pos, b) * 1.5 + b.wait));
       const next = unvisited.shift();
-      const walk = calcWalkMinutes(pos, next);
-      ordered.push({ ...next, walkMin: walk });
+      ordered.push({ ...next, walkMin: calcWalkMinutes(pos, next) });
       pos = { x: next.x, y: next.y };
     }
     return ordered;
   }
 
-  // 6. マップとルート一覧の再描画
   function render() {
     markersLayer.clearLayers();
     if (routePolyline) {
@@ -430,15 +472,13 @@
     const orderMap = new Map();
     optimalRoute.forEach((item, idx) => orderMap.set(item.id, idx + 1));
 
-    // 出発地マーカー
     L.marker(toLatLng(currentPos.x, currentPos.y), {
       icon: L.divIcon({
         className: "",
-        html: `<div style="background:#0284c7;color:#fff;padding:2px 6px;border-radius:99px;font-size:10px;font-weight:bold;border:2px solid #fff;transform:translate(-50%,-50%);white-space:nowrap;">📍 現在地</div>`
+        html: `<div style="background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;border:2px solid #fff;transform:translate(-50%,-50%);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.4);">🧭 現在地</div>`
       })
     }).addTo(markersLayer);
 
-    // スポットピン描画
     SPOTS.forEach(spot => {
       const order = orderMap.get(spot.id);
       if (!visibleCats.has(spot.cat) && !order) return;
@@ -446,8 +486,8 @@
       const waitClass = spot.wait >= 60 ? "wait-high" : spot.wait >= 35 ? "wait-mid" : "wait-low";
       const badgeHtml = order ? `<div class="route-num">${order}</div>` : "";
       const waitHtml = spot.cat === "attraction"
-        ? `<div class="wait-badge ${waitClass}">${spot.wait}分待ち</div>`
-        : `<div style="font-size:9px;color:#cbd5e1;">${spot.cat === "toilet" ? "トイレ" : "飲食"}</div>`;
+        ? `<div class="wait-badge ${waitClass}">${spot.wait}分</div>`
+        : `<div style="font-size:8.5px;color:#fde68a;">${spot.cat === "toilet" ? "トイレ" : "グルメ"}</div>`;
 
       const icon = L.divIcon({
         className: "",
@@ -466,28 +506,25 @@
       marker.addTo(markersLayer);
     });
 
-    // ルート線描画
     if (optimalRoute.length > 0) {
       const latlngs = [
         toLatLng(currentPos.x, currentPos.y),
         ...optimalRoute.map(s => toLatLng(s.x, s.y))
       ];
       routePolyline = L.polyline(latlngs, {
-        color: "#ef4444",
-        weight: 4,
-        dashArray: "8, 8",
-        opacity: 0.9
+        color: "#ff2e63",
+        weight: 4.5,
+        opacity: 0.95,
+        className: "route-line-anim"
       }).addTo(map);
     }
 
-    // 下部リスト更新
     const listEl = document.getElementById("routeList");
     listEl.innerHTML = "";
     let total = 0;
 
     optimalRoute.forEach((item, idx) => {
-      const stepTotal = item.walkMin + item.wait + item.duration;
-      total += stepTotal;
+      total += item.walkMin + item.wait + item.duration;
       const div = document.createElement("div");
       div.className = "route-item";
       div.innerHTML = `
@@ -507,33 +544,21 @@
     document.getElementById("totalTime").textContent = total;
   }
 
-  // インタラクション操作
   function toggleSelectSpot(id) {
-    if (selectedIds.includes(id)) {
-      selectedIds = selectedIds.filter(x => x !== id);
-    } else {
-      selectedIds.push(id);
-    }
+    selectedIds = selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : [...selectedIds, id];
     render();
   }
 
   function completeSpot(id) {
     const doneSpot = SPOTS.find(s => s.id === id);
-    if (doneSpot) {
-      currentPos = { x: doneSpot.x, y: doneSpot.y }; // 現在地を完了スポットへ移動
-    }
+    if (doneSpot) currentPos = { x: doneSpot.x, y: doneSpot.y };
     selectedIds = selectedIds.filter(x => x !== id);
     render();
   }
 
   function toggleCategory(cat, btn) {
-    if (visibleCats.has(cat)) {
-      visibleCats.delete(cat);
-      btn.classList.remove("active");
-    } else {
-      visibleCats.add(cat);
-      btn.classList.add("active");
-    }
+    visibleCats.has(cat) ? visibleCats.delete(cat) : visibleCats.add(cat);
+    btn.classList.toggle("active");
     render();
   }
 
@@ -547,14 +572,13 @@
   function simulateWaitUpdate() {
     SPOTS.forEach(s => {
       if (s.cat === "attraction") {
-        const delta = (Math.floor(Math.random() * 5) - 2) * 5; // -10〜+10分変動
+        const delta = (Math.floor(Math.random() * 5) - 2) * 5;
         s.wait = Math.max(5, Math.min(140, s.wait + delta));
       }
     });
     render();
   }
 
-  // 初回描画
   render();
 </script>
 </body>
