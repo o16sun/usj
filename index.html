@@ -157,13 +157,13 @@
     }
 
     body.layout-balanced #map { flex: 1 1 55%; min-height: 160px; }
-    body.layout-balanced .bottom-sheet { flex: 0 0 42%; max-height: 45dvh; }
+    body.layout-balanced .bottom-sheet { flex: 0 0 43%; max-height: 46dvh; }
 
     body.layout-map #map { flex: 1 1 78%; min-height: 220px; }
     body.layout-map .bottom-sheet { flex: 0 0 22%; max-height: 26dvh; }
 
-    body.layout-list #map { flex: 0 0 25%; min-height: 110px; }
-    body.layout-list .bottom-sheet { flex: 1 1 70%; max-height: 72dvh; }
+    body.layout-list #map { flex: 0 0 24%; min-height: 110px; }
+    body.layout-list .bottom-sheet { flex: 1 1 72%; max-height: 74dvh; }
 
     #map.picking-mode { cursor: crosshair; }
 
@@ -239,8 +239,8 @@
       justify-content: space-between;
       align-items: center;
       font-size: 11.5px;
-      margin-bottom: 6px;
-      padding-bottom: 6px;
+      margin-bottom: 5px;
+      padding-bottom: 5px;
       border-bottom: 1px solid #334155;
       gap: 6px;
       flex-wrap: wrap;
@@ -249,6 +249,29 @@
       color: var(--accent);
       font-size: 13px;
     }
+    .ratio-switch {
+      display: flex;
+      gap: 3px;
+      background: #1e293b;
+      padding: 2px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+    }
+    .ratio-btn {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ratio-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
     .pos-info {
       font-size: 10.5px;
       color: #7dd3fc;
@@ -264,13 +287,14 @@
       gap: 5px;
       align-items: center;
       flex-wrap: wrap;
+      margin-bottom: 6px;
     }
     .start-select {
       background: #1e293b;
       color: #f8fafc;
       border: 1px solid #475569;
       border-radius: 5px;
-      padding: 2px 6px;
+      padding: 2.5px 6px;
       font-size: 10.5px;
     }
     .mode-btn {
@@ -278,7 +302,7 @@
       color: #f8fafc;
       border: 1px solid #64748b;
       border-radius: 5px;
-      padding: 2px 7px;
+      padding: 2.5px 7px;
       font-size: 10.5px;
       font-weight: 700;
       cursor: pointer;
@@ -387,7 +411,7 @@
   <div class="top-row">
     <div class="title">
       <span>USJ 最速攻略マップ</span>
-      <span class="badge-live" id="waitSourceBadge">待ち時間読込中</span>
+      <span class="badge-live" id="waitSourceBadge">通路ルート対応</span>
     </div>
     <div class="btn-group">
       <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
@@ -401,7 +425,6 @@
     <button class="btn-mini" onclick="copyCoord()">コピー</button>
   </div>
 
-  <!-- 赤丸①対応：名称変更＆施設ピン表示 -->
   <div class="scroll-bar" style="margin-bottom: 4px;">
     <button class="chip cat-toggle active" data-cat="attraction" onclick="toggleCategory('attraction', this)">🎢 アトラクション</button>
     <button class="chip cat-toggle" data-cat="toilet" onclick="toggleCategory('toilet', this)">🚻 トイレ</button>
@@ -409,14 +432,6 @@
     <button class="chip cat-toggle" data-cat="food" onclick="toggleCategory('food', this)">🍔 レストラン</button>
   </div>
 
-  <!-- 赤丸②対応：3画面比率切替 -->
-  <div class="scroll-bar" style="margin-bottom: 4px;">
-    <button class="chip active" id="ratioBalanced" onclick="setLayoutRatio('balanced', this)">📐 標準(55:45)</button>
-    <button class="chip" id="ratioMap" onclick="setLayoutRatio('map', this)">🗺️ マップ広め</button>
-    <button class="chip" id="ratioList" onclick="setLayoutRatio('list', this)">📋 リスト広め</button>
-  </div>
-
-  <!-- 赤丸①対応：エリア名称 -->
   <div class="scroll-bar" id="areaBar">
     <button class="chip active" onclick="focusArea('all', this)">全体</button>
     <button class="chip" onclick="focusArea('nintendo', this)">マリオ・ドンキー</button>
@@ -435,25 +450,37 @@
     <div class="summary-stats">
       攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0分</strong>
     </div>
-    <div class="controls-sub">
-      <button class="mode-btn" id="btnRouteMode" onclick="toggleRouteMode()">⚡ 最速自動順</button>
-      <select class="start-select" id="startPreset" onchange="changeStartPreset(this.value)">
-        <option value="entrance">出発: エントランス・入場口</option>
-        <option value="parking">出発: 駐車場</option>
-        <option value="station">出発: JRユニバーサルシティ駅</option>
-      </select>
-      <button class="btn-action" style="padding:3px 7px; font-size:10px; background:#475569;" onclick="copySpotsJson()">JSON</button>
+    <!-- 茶色丸対応：下部ヘッダー右端に3比率切替を集約 -->
+    <div class="ratio-switch">
+      <button class="ratio-btn active" id="ratioBalanced" onclick="setLayoutRatio('balanced', this)">標準</button>
+      <button class="ratio-btn" id="ratioMap" onclick="setLayoutRatio('map', this)">地図広め</button>
+      <button class="ratio-btn" id="ratioList" onclick="setLayoutRatio('list', this)">リスト広め</button>
     </div>
   </div>
 
+  <div class="controls-sub">
+    <button class="mode-btn" id="btnRouteMode" onclick="toggleRouteMode()">⚡ 最速自動順</button>
+    <select class="start-select" id="startPreset" onchange="changeStartPreset(this.value)">
+      <option value="entrance">出発: エントランス・入場口</option>
+      <option value="parking">出発: 駐車場</option>
+      <option value="station">出発: JRユニバーサルシティ駅</option>
+      <option value="bus">出発: タクシー・バス乗り場</option>
+    </select>
+    <select class="start-select" id="walkBufferSelect" onchange="changeWalkBuffer(this.value)" title="移動ごとの余裕時間">
+      <option value="0">徒歩余裕: ＋0分</option>
+      <option value="2" selected>徒歩余裕: ＋2分</option>
+      <option value="5">徒歩余裕: ＋5分</option>
+    </select>
+    <button class="btn-action" style="padding:3px 7px; font-size:10px; background:#475569;" onclick="copySpotsJson()">JSON</button>
+  </div>
+
   <div class="pos-info">
-    <span id="currentPosLabel">📍 現在地: エントランス・入場口 (34.667276, 135.435151)</span>
+    <span id="currentPosLabel">📍 現在地: エントランス・入場口</span>
     <span id="waitUpdatedAt" style="color:var(--muted);"></span>
   </div>
 
   <div class="route-list" id="routeList"></div>
 
-  <!-- 赤丸③対応：行きたい場所を自分で選ぶ -->
   <div class="picker-box">
     <div class="picker-title">行きたい場所を選択（タップで追加・解除）：</div>
     <div class="picker-chips" id="pickerChips"></div>
@@ -463,8 +490,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const map = L.map("map", {
-    center: [34.6663, 135.4325],
-    zoom: 16.5,
+    center: [34.6666, 135.4328],
+    zoom: 16.25,
     zoomSnap: 0.25,
     zoomControl: false
   });
@@ -475,71 +502,210 @@
   }).addTo(map);
 
   const AREA_VIEWS = {
-    all:      { center: [34.6663, 135.4325], zoom: 16.5 },
+    all:      { center: [34.6666, 135.4328], zoom: 16.25 },
     nintendo: { center: [34.6682, 135.4303], zoom: 18 },
     potter:   { center: [34.6686, 135.4318], zoom: 18 },
     amity:    { center: [34.6664, 135.4308], zoom: 17.5 },
     jurassic: { center: [34.6640, 135.4305], zoom: 18 },
     minion:   { center: [34.6631, 135.4324], zoom: 18 },
-    entrance: { center: [34.6678, 135.4345], zoom: 16.8 }
+    entrance: { center: [34.6680, 135.4342], zoom: 16.5 }
   };
 
   const START_PRESETS = {
-    entrance: { lat: 34.667276, lng: 135.435151, label: "エントランス・入場口" },
-    parking:  { lat: 34.667931, lng: 135.428469, label: "駐車場" },
-    station:  { lat: 34.667927, lng: 135.438673, label: "JRユニバーサルシティ駅" }
+    entrance: { lat: 34.667276, lng: 135.435151, label: "エントランス・入場口", zone: "inside" },
+    parking:  { lat: 34.667931, lng: 135.428469, label: "駐車場", zone: "outside" },
+    station:  { lat: 34.667927, lng: 135.438673, label: "JRユニバーサルシティ駅", zone: "outside" },
+    bus:      { lat: 34.669077, lng: 135.432799, label: "タクシー・バス乗り場", zone: "outside" }
   };
 
+  // 手書き図に基づく園外・園内歩行通路ネットワーク（ノードと接続）
+  // 園外(outside)は必ず「gate_in（エントランス・入場口）」を通って園内(inside)へ入る構造
+  const WALK_NODES = {
+    // 園外アクセス通路
+    out_parking:      { lat: 34.667931, lng: 135.428469, zone: "outside" },
+    out_parking_bend: { lat: 34.668950, lng: 135.428950, zone: "outside" },
+    out_path_north:   { lat: 34.669597, lng: 135.431035, zone: "outside" },
+    out_bus_taxi:     { lat: 34.669077, lng: 135.432799, zone: "outside" },
+    out_station:      { lat: 34.667927, lng: 135.438673, zone: "outside" },
+    out_citywalk:     { lat: 34.667950, lng: 135.436800, zone: "outside" },
+    out_globe:        { lat: 34.667958, lng: 135.435313, zone: "outside" },
+    out_ticket:       { lat: 34.667539, lng: 135.435451, zone: "outside" },
+
+    // 入場ゲート（園外と園内の唯一の接続点）
+    gate_in:          { lat: 34.667276, lng: 135.435151, zone: "both" },
+
+    // 園内メイン通路・ラグーン環状道路
+    in_canopy_n:      { lat: 34.666750, lng: 135.434650, zone: "inside" },
+    in_canopy_s:      { lat: 34.665850, lng: 135.434200, zone: "inside" },
+    in_hollywood_w:   { lat: 34.665600, lng: 135.433200, zone: "inside" },
+    in_lagoon_ne:     { lat: 34.666850, lng: 135.433050, zone: "inside" },
+    in_potter_ent:    { lat: 34.667750, lng: 135.432550, zone: "inside" },
+    in_nintendo_ent:  { lat: 34.667450, lng: 135.431300, zone: "inside" },
+    in_amity_jaws:    { lat: 34.666450, lng: 135.431550, zone: "inside" },
+    in_ww_bridge:     { lat: 34.666550, lng: 135.430350, zone: "inside" },
+    in_jp_north:      { lat: 34.665200, lng: 135.430550, zone: "inside" },
+    in_jp_south:      { lat: 34.663950, lng: 135.430750, zone: "inside" },
+    in_sf_minion:     { lat: 34.663750, lng: 135.432250, zone: "inside" },
+    in_ny_south:      { lat: 34.664650, lng: 135.433450, zone: "inside" }
+  };
+
+  const WALK_EDGES = [
+    // 手書き図：駐車場 → 北側大通り → タクシー・バス乗り場 → 地球儀 → 入場口
+    ["out_parking", "out_parking_bend"],
+    ["out_parking_bend", "out_path_north"],
+    ["out_path_north", "out_bus_taxi"],
+    ["out_bus_taxi", "out_globe"],
+    // 手書き図：JRユニバーサルシティ駅 → シティウォーク → 地球儀 → チケット売り場 → 入場口
+    ["out_station", "out_citywalk"],
+    ["out_citywalk", "out_globe"],
+    ["out_globe", "out_ticket"],
+    ["out_globe", "gate_in"],
+    ["out_ticket", "gate_in"],
+
+    // 園内通路ネットワーク
+    ["gate_in", "in_canopy_n"],
+    ["in_canopy_n", "in_canopy_s"],
+    ["in_canopy_n", "in_lagoon_ne"],
+    ["in_canopy_s", "in_hollywood_w"],
+    ["in_canopy_s", "in_ny_south"],
+    ["in_hollywood_w", "in_lagoon_ne"],
+    ["in_hollywood_w", "in_ny_south"],
+    ["in_lagoon_ne", "in_potter_ent"],
+    ["in_potter_ent", "in_nintendo_ent"],
+    ["in_nintendo_ent", "in_amity_jaws"],
+    ["in_amity_jaws", "in_ww_bridge"],
+    ["in_ww_bridge", "in_jp_north"],
+    ["in_jp_north", "in_jp_south"],
+    ["in_jp_south", "in_sf_minion"],
+    ["in_sf_minion", "in_ny_south"]
+  ];
+
+  // 隣接リスト構築（実距離ベース）
+  const ADJ = {};
+  Object.keys(WALK_NODES).forEach(k => (ADJ[k] = []));
+  WALK_EDGES.forEach(([a, b]) => {
+    const na = WALK_NODES[a];
+    const nb = WALK_NODES[b];
+    const d = map.distance([na.lat, na.lng], [nb.lat, nb.lng]);
+    ADJ[a].push({ to: b, dist: d });
+    ADJ[b].push({ to: a, dist: d });
+  });
+
+  function findNearestNode(point) {
+    const targetZone = point.zone || "inside";
+    let bestKey = null;
+    let bestDist = Infinity;
+    for (const [k, node] of Object.entries(WALK_NODES)) {
+      if (node.zone !== "both" && node.zone !== targetZone) continue;
+      const d = map.distance([point.lat, point.lng], [node.lat, node.lng]);
+      if (d < bestDist) {
+        bestDist = d;
+        bestKey = k;
+      }
+    }
+    return { key: bestKey, dist: bestDist };
+  }
+
+  // ダイクストラ法で通路に沿った経路座標配列と総距離(m)を返す
+  function getPathAlongRoads(p1, p2) {
+    const start = findNearestNode(p1);
+    const end = findNearestNode(p2);
+    if (!start.key || !end.key) {
+      const direct = map.distance([p1.lat, p1.lng], [p2.lat, p2.lng]);
+      return { coords: [[p1.lat, p1.lng], [p2.lat, p2.lng]], meters: direct };
+    }
+
+    const dist = {};
+    const prev = {};
+    const visited = new Set();
+    Object.keys(WALK_NODES).forEach(k => (dist[k] = Infinity));
+    dist[start.key] = 0;
+
+    while (true) {
+      let u = null;
+      let minD = Infinity;
+      for (const k of Object.keys(WALK_NODES)) {
+        if (!visited.has(k) && dist[k] < minD) {
+          minD = dist[k];
+          u = k;
+        }
+      }
+      if (u === null || u === end.key) break;
+      visited.add(u);
+      for (const edge of ADJ[u]) {
+        const alt = dist[u] + edge.dist;
+        if (alt < dist[edge.to]) {
+          dist[edge.to] = alt;
+          prev[edge.to] = u;
+        }
+      }
+    }
+
+    const nodeChain = [];
+    let curr = end.key;
+    while (curr) {
+      nodeChain.unshift(curr);
+      curr = prev[curr];
+    }
+
+    const coords = [[p1.lat, p1.lng]];
+    nodeChain.forEach(k => coords.push([WALK_NODES[k].lat, WALK_NODES[k].lng]));
+    coords.push([p2.lat, p2.lng]);
+
+    const totalMeters = start.dist + (dist[end.key] || 0) + end.dist;
+    return { coords, meters: totalMeters };
+  }
+
   let SPOTS = [
-    // マリオ・ドンキー
-    { id: "mario_kart", name: "マリオカート（クッパ城）", area: "nintendo", cat: "attraction", lat: 34.667947, lng: 135.430186, wait: 75, duration: 5 },
-    { id: "yoshi", name: "ヨッシー・アドベンチャー（1階入口）", area: "nintendo", cat: "attraction", lat: 34.667940, lng: 135.430355, wait: 45, duration: 5 },
-    { id: "dk_mine", name: "ドンキーコングのクレイジー・トロッコ", area: "nintendo", cat: "attraction", lat: 34.668860, lng: 135.430519, wait: 95, duration: 4 },
-    { id: "toilet_nintendo_north", name: "トイレ（ニンテンドーエリア奥側）", area: "nintendo", cat: "toilet", lat: 34.668174, lng: 135.430637, wait: 0, duration: 0 },
-    { id: "toilet_nintendo_south", name: "トイレ（ニンテンドーエリア入口側）", area: "nintendo", cat: "toilet", lat: 34.667748, lng: 135.430285, wait: 0, duration: 0 },
+    // マリオ・ドンキー（すべて園内 inside）
+    { id: "mario_kart", name: "マリオカート（クッパ城）", area: "nintendo", zone: "inside", cat: "attraction", lat: 34.667947, lng: 135.430186, wait: 75, duration: 5 },
+    { id: "yoshi", name: "ヨッシー・アドベンチャー（1階入口）", area: "nintendo", zone: "inside", cat: "attraction", lat: 34.667940, lng: 135.430355, wait: 45, duration: 5 },
+    { id: "dk_mine", name: "ドンキーコングのクレイジー・トロッコ", area: "nintendo", zone: "inside", cat: "attraction", lat: 34.668860, lng: 135.430519, wait: 95, duration: 4 },
+    { id: "toilet_nintendo_north", name: "トイレ（ニンテンドーエリア奥側）", area: "nintendo", zone: "inside", cat: "toilet", lat: 34.668174, lng: 135.430637, wait: 0, duration: 0 },
+    { id: "toilet_nintendo_south", name: "トイレ（ニンテンドーエリア入口側）", area: "nintendo", zone: "inside", cat: "toilet", lat: 34.667748, lng: 135.430285, wait: 0, duration: 0 },
 
     // ハリポタ
-    { id: "hp_fj", name: "ハリー・ポッター・フォービドゥン・ジャーニー", area: "potter", cat: "attraction", lat: 34.668648, lng: 135.431699, wait: 60, duration: 5 },
-    { id: "hp_hippo", name: "フライト・オブ・ザ・ヒッポグリフ", area: "potter", cat: "attraction", lat: 34.668597, lng: 135.432005, wait: 40, duration: 3 },
+    { id: "hp_fj", name: "ハリー・ポッター・フォービドゥン・ジャーニー", area: "potter", zone: "inside", cat: "attraction", lat: 34.668648, lng: 135.431699, wait: 60, duration: 5 },
+    { id: "hp_hippo", name: "フライト・オブ・ザ・ヒッポグリフ", area: "potter", zone: "inside", cat: "attraction", lat: 34.668597, lng: 135.432005, wait: 40, duration: 3 },
 
     // ジョーズ・WW
-    { id: "jaws", name: "ジョーズ", area: "amity", cat: "attraction", lat: 34.666200, lng: 135.431699, wait: 35, duration: 7 },
-    { id: "waterworld", name: "ウォーターワールド", area: "amity", cat: "attraction", lat: 34.666729, lng: 135.429819, wait: 15, duration: 20 },
+    { id: "jaws", name: "ジョーズ", area: "amity", zone: "inside", cat: "attraction", lat: 34.666200, lng: 135.431699, wait: 35, duration: 7 },
+    { id: "waterworld", name: "ウォーターワールド", area: "amity", zone: "inside", cat: "attraction", lat: 34.666729, lng: 135.429819, wait: 15, duration: 20 },
 
     // ジュラシック
-    { id: "fly_dino", name: "ザ・フライング・ダイナソー", area: "jurassic", cat: "attraction", lat: 34.663539, lng: 135.430425, wait: 65, duration: 3 },
-    { id: "jp_ride", name: "ジュラシック・パーク・ザ・ライド", area: "jurassic", cat: "attraction", lat: 34.664404, lng: 135.430634, wait: 40, duration: 7 },
+    { id: "fly_dino", name: "ザ・フライング・ダイナソー", area: "jurassic", zone: "inside", cat: "attraction", lat: 34.663539, lng: 135.430425, wait: 65, duration: 3 },
+    { id: "jp_ride", name: "ジュラシック・パーク・ザ・ライド", area: "jurassic", zone: "inside", cat: "attraction", lat: 34.664404, lng: 135.430634, wait: 40, duration: 7 },
 
     // ミニオン
-    { id: "minion_ride", name: "ミニオン・ハチャメチャ・ライド", area: "minion", cat: "attraction", lat: 34.663122, lng: 135.432388, wait: 50, duration: 5 },
+    { id: "minion_ride", name: "ミニオン・ハチャメチャ・ライド", area: "minion", zone: "inside", cat: "attraction", lat: 34.663122, lng: 135.432388, wait: 50, duration: 5 },
 
-    // エントランス・駅・駐車場（トイレ・施設）
-    { id: "toilet_globe", name: "トイレ（地球儀モニュメント付近）", area: "entrance", cat: "toilet", lat: 34.667709, lng: 135.434337, wait: 0, duration: 0 },
-    { id: "toilet_ticket", name: "トイレ（チケット売り場付近）", area: "entrance", cat: "toilet", lat: 34.667333, lng: 135.435851, wait: 0, duration: 0 },
-    { id: "toilet_entrance_in", name: "トイレ（エントランス入場口内側）", area: "entrance", cat: "toilet", lat: 34.666965, lng: 135.434695, wait: 0, duration: 0 },
-    { id: "toilet_hollywood_1", name: "トイレ（ハリウッド大通り①）", area: "entrance", cat: "toilet", lat: 34.666014, lng: 135.434625, wait: 0, duration: 0 },
-    { id: "toilet_hollywood_2", name: "トイレ（ハリウッド大通り②）", area: "entrance", cat: "toilet", lat: 34.665712, lng: 135.434070, wait: 0, duration: 0 },
+    // エントランス・駅・駐車場（園外 outside / 園内 inside を区別）
+    { id: "toilet_globe", name: "トイレ（地球儀モニュメント付近）", area: "entrance", zone: "outside", cat: "toilet", lat: 34.667709, lng: 135.434337, wait: 0, duration: 0 },
+    { id: "toilet_ticket", name: "トイレ（チケット売り場付近）", area: "entrance", zone: "outside", cat: "toilet", lat: 34.667333, lng: 135.435851, wait: 0, duration: 0 },
+    { id: "toilet_entrance_in", name: "トイレ（エントランス入場口内側）", area: "entrance", zone: "inside", cat: "toilet", lat: 34.666965, lng: 135.434695, wait: 0, duration: 0 },
+    { id: "toilet_hollywood_1", name: "トイレ（ハリウッド大通り①）", area: "entrance", zone: "inside", cat: "toilet", lat: 34.666014, lng: 135.434625, wait: 0, duration: 0 },
+    { id: "toilet_hollywood_2", name: "トイレ（ハリウッド大通り②）", area: "entrance", zone: "inside", cat: "toilet", lat: 34.665712, lng: 135.434070, wait: 0, duration: 0 },
 
-    { id: "fac_parking", name: "駐車場", area: "entrance", cat: "facility", lat: 34.667931, lng: 135.428469, wait: 0, duration: 0 },
-    { id: "fac_station", name: "JRユニバーサルシティ駅", area: "entrance", cat: "facility", lat: 34.667927, lng: 135.438673, wait: 0, duration: 0 },
-    { id: "fac_path_parking", name: "通路（駐車場〜入口途中）", area: "entrance", cat: "facility", lat: 34.669597, lng: 135.431035, wait: 0, duration: 0 },
-    { id: "fac_bus_taxi", name: "タクシー・バス乗り場", area: "entrance", cat: "facility", lat: 34.669077, lng: 135.432799, wait: 0, duration: 0 },
-    { id: "fac_globe", name: "ユニバーサル地球儀モニュメント", area: "entrance", cat: "facility", lat: 34.667958, lng: 135.435313, wait: 0, duration: 0 },
-    { id: "fac_ticket", name: "チケット売り場", area: "entrance", cat: "facility", lat: 34.667539, lng: 135.435451, wait: 0, duration: 0 },
-    { id: "fac_entrance", name: "エントランス・入場口", area: "entrance", cat: "facility", lat: 34.667276, lng: 135.435151, wait: 0, duration: 0 },
-    { id: "fac_shop", name: "ショップ（大通り）", area: "entrance", cat: "facility", lat: 34.666634, lng: 135.435033, wait: 0, duration: 0 }
+    { id: "fac_parking", name: "駐車場", area: "entrance", zone: "outside", cat: "facility", lat: 34.667931, lng: 135.428469, wait: 0, duration: 0 },
+    { id: "fac_station", name: "JRユニバーサルシティ駅", area: "entrance", zone: "outside", cat: "facility", lat: 34.667927, lng: 135.438673, wait: 0, duration: 0 },
+    { id: "fac_path_parking", name: "通路（駐車場〜入口途中）", area: "entrance", zone: "outside", cat: "facility", lat: 34.669597, lng: 135.431035, wait: 0, duration: 0 },
+    { id: "fac_bus_taxi", name: "タクシー・バス乗り場", area: "entrance", zone: "outside", cat: "facility", lat: 34.669077, lng: 135.432799, wait: 0, duration: 0 },
+    { id: "fac_globe", name: "ユニバーサル地球儀モニュメント", area: "entrance", zone: "outside", cat: "facility", lat: 34.667958, lng: 135.435313, wait: 0, duration: 0 },
+    { id: "fac_ticket", name: "チケット売り場", area: "entrance", zone: "outside", cat: "facility", lat: 34.667539, lng: 135.435451, wait: 0, duration: 0 },
+    { id: "fac_entrance", name: "エントランス・入場口", area: "entrance", zone: "inside", cat: "facility", lat: 34.667276, lng: 135.435151, wait: 0, duration: 0 },
+    { id: "fac_shop", name: "ショップ（大通り）", area: "entrance", zone: "inside", cat: "facility", lat: 34.666634, lng: 135.435033, wait: 0, duration: 0 }
   ];
 
   let visibleCats = new Set(["attraction", "facility"]);
   let selectedIds = ["mario_kart", "dk_mine", "hp_fj", "jaws", "fly_dino", "minion_ride"];
   let currentPos = { ...START_PRESETS.entrance };
+  let extraWalkBufferMin = 2;
   let isManualOrder = false;
   let markersLayer = L.layerGroup().addTo(map);
   let routePolyline = null;
   let pickMode = false;
   let lastCoordSnippet = "";
 
-  // 分→「○時間○分」表記
   function formatHoursMinutes(totalMinutes) {
     if (totalMinutes < 60) return `${totalMinutes}分`;
     const h = Math.floor(totalMinutes / 60);
@@ -547,13 +713,15 @@
     return m === 0 ? `${h}時間` : `${h}時間${m}分`;
   }
 
-  // 赤丸②対応：直線ではなく通路・エリア迂回を考慮した徒歩分数
-  function calcWalkMinutes(p1, p2) {
-    const meters = map.distance([p1.lat, p1.lng], [p2.lat, p2.lng]);
-    // 歩道・橋・エリア内通路の迂回係数（1.6倍）＋基本歩行速度（分速62m）＋エリア跨ぎ移動バッファ
-    const detourMeters = meters * 1.6;
-    const crossAreaBuffer = (p1.area && p2.area && p1.area !== p2.area) ? 2 : 0;
-    return Math.max(3, Math.round(detourMeters / 62) + crossAreaBuffer);
+  function calcSegment(p1, p2) {
+    const path = getPathAlongRoads(p1, p2);
+    // 歩行速度：分速65m ＋ ユーザーが選べる余裕時間（＋0/2/5分）
+    const baseMin = Math.max(2, Math.round(path.meters / 65));
+    return {
+      coords: path.coords,
+      meters: Math.round(path.meters),
+      walkMin: baseMin + extraWalkBufferMin
+    };
   }
 
   function computeOrderedRoute() {
@@ -563,33 +731,39 @@
     if (targets.length === 0) return [];
 
     if (isManualOrder) {
-      let pos = { lat: currentPos.lat, lng: currentPos.lng, area: currentPos.area || "entrance" };
+      let pos = { ...currentPos };
       return targets.map(spot => {
-        const walkMin = calcWalkMinutes(pos, spot);
-        pos = { lat: spot.lat, lng: spot.lng, area: spot.area };
-        return { ...spot, walkMin };
+        const seg = calcSegment(pos, spot);
+        pos = { lat: spot.lat, lng: spot.lng, zone: spot.zone };
+        return { ...spot, walkMin: seg.walkMin, pathCoords: seg.coords };
       });
     }
 
     let unvisited = [...targets];
     let ordered = [];
-    let pos = { lat: currentPos.lat, lng: currentPos.lng, area: currentPos.area || "entrance" };
+    let pos = { ...currentPos };
     while (unvisited.length > 0) {
       unvisited.sort((a, b) => {
-        const scoreA = calcWalkMinutes(pos, a) * 1.8 + a.wait;
-        const scoreB = calcWalkMinutes(pos, b) * 1.8 + b.wait;
-        return scoreA - scoreB;
+        const segA = calcSegment(pos, a);
+        const segB = calcSegment(pos, b);
+        return (segA.walkMin * 1.6 + a.wait) - (segB.walkMin * 1.6 + b.wait);
       });
       const next = unvisited.shift();
-      ordered.push({ ...next, walkMin: calcWalkMinutes(pos, next) });
-      pos = { lat: next.lat, lng: next.lng, area: next.area };
+      const seg = calcSegment(pos, next);
+      ordered.push({ ...next, walkMin: seg.walkMin, pathCoords: seg.coords });
+      pos = { lat: next.lat, lng: next.lng, zone: next.zone };
     }
     return ordered;
   }
 
+  function changeWalkBuffer(val) {
+    extraWalkBufferMin = Number(val) || 0;
+    render();
+  }
+
   function updateCurrentPosDisplay() {
     document.getElementById("currentPosLabel").textContent =
-      `📍 現在地: ${currentPos.label} (${currentPos.lat.toFixed(6)}, ${currentPos.lng.toFixed(6)})`;
+      `📍 現在地: ${currentPos.label}`;
   }
 
   function setLayoutRatio(mode, btn) {
@@ -632,8 +806,8 @@
 
   function changeStartPreset(key) {
     if (START_PRESETS[key]) {
-      currentPos = { ...START_PRESETS[key], area: "entrance" };
-      map.flyTo([currentPos.lat, currentPos.lng], 17);
+      currentPos = { ...START_PRESETS[key] };
+      map.flyTo([currentPos.lat, currentPos.lng], 16.5);
       render();
     }
   }
@@ -664,7 +838,6 @@
     alert("現在のSPOTSデータをクリップボードにコピーしました！");
   }
 
-  // ./wait-times.json から待ち時間を読み込み（複数ソース統合JSON対応）
   async function refreshWaits() {
     try {
       const res = await fetch("./wait-times.json?t=" + Date.now(), { cache: "no-store" });
@@ -684,19 +857,18 @@
       document.getElementById("waitSourceBadge").textContent = sourceLabel;
       document.getElementById("waitSourceBadge").style.background = "#16a34a";
       document.getElementById("waitUpdatedAt").textContent =
-        data.updatedAt ? `更新: ${data.updatedAt} (${updatedCount}件反映)` : `反映: ${updatedCount}件`;
+        data.updatedAt ? `更新: ${data.updatedAt} (${updatedCount}件)` : `反映: ${updatedCount}件`;
       render();
     } catch (_) {
-      // JSON未配置時はシミュレート更新にフォールバック
       SPOTS.forEach(s => {
         if (s.cat === "attraction") {
           const delta = (Math.floor(Math.random() * 5) - 2) * 5;
           s.wait = Math.max(5, Math.min(140, s.wait + delta));
         }
       });
-      document.getElementById("waitSourceBadge").textContent = "テスト待ち時間";
-      document.getElementById("waitSourceBadge").style.background = "#0284c7";
-      document.getElementById("waitUpdatedAt").textContent = "wait-times.json 待機中（テスト値）";
+      document.getElementById("waitSourceBadge").textContent = "通路ルート対応";
+      document.getElementById("waitSourceBadge").style.background = "#16a34a";
+      document.getElementById("waitUpdatedAt").textContent = "テスト待ち時間モード";
       render();
     }
   }
@@ -773,16 +945,17 @@
       marker.addTo(markersLayer);
     });
 
+    // 通路に沿ったルート線描画
     if (orderedRoute.length > 0) {
-      const latlngs = [
-        [currentPos.lat, currentPos.lng],
-        ...orderedRoute.map(s => [s.lat, s.lng])
-      ];
-      routePolyline = L.polyline(latlngs, {
+      const fullCoords = [];
+      orderedRoute.forEach(step => {
+        step.pathCoords.forEach(pt => fullCoords.push(pt));
+      });
+      routePolyline = L.polyline(fullCoords, {
         color: "#ef4444",
-        weight: 4,
-        dashArray: "8, 8",
-        opacity: 0.9
+        weight: 4.5,
+        dashArray: "8, 7",
+        opacity: 0.92
       }).addTo(map);
     }
 
@@ -799,7 +972,7 @@
           <div class="step-circle">${idx + 1}</div>
           <div>
             <div style="font-weight:700;">${item.name}</div>
-            <div style="font-size:10px;color:var(--muted);">徒歩約${item.walkMin}分 ＋ 待ち${item.wait}分 ＋ 体験${item.duration}分</div>
+            <div style="font-size:10px;color:var(--muted);">徒歩約${item.walkMin}分（通路経由） ＋ 待ち${item.wait}分 ＋ 体験${item.duration}分</div>
           </div>
         </div>
         <div class="item-actions">
@@ -823,7 +996,7 @@
   function completeSpot(id) {
     const doneSpot = SPOTS.find(s => s.id === id);
     if (doneSpot) {
-      currentPos = { lat: doneSpot.lat, lng: doneSpot.lng, label: doneSpot.name, area: doneSpot.area };
+      currentPos = { lat: doneSpot.lat, lng: doneSpot.lng, label: doneSpot.name, zone: doneSpot.zone };
     }
     selectedIds = selectedIds.filter(x => x !== id);
     render();
@@ -853,7 +1026,7 @@
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
           label: "GPS現在地",
-          area: "gps"
+          zone: "inside"
         };
         map.flyTo([currentPos.lat, currentPos.lng], 17.5);
         render();
