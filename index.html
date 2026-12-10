@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>USJ 最速攻略リアルマップ（スポット拡充・座標調整対応）</title>
+  <title>USJ 最速攻略リアルマップ</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -49,7 +49,7 @@
       gap: 6px;
     }
     .badge-live {
-      background: #dc2626;
+      background: #16a34a;
       color: #fff;
       font-size: 10px;
       padding: 2px 6px;
@@ -182,6 +182,10 @@
       background: #78350f;
       border-color: #fbbf24;
     }
+    .spot-pin.cat-facility .pin-card {
+      background: #334155;
+      border-color: #94a3b8;
+    }
     .route-num {
       position: absolute;
       top: -9px;
@@ -214,7 +218,7 @@
       background: var(--panel);
       border-top: 1px solid #334155;
       padding: 8px 12px 12px;
-      max-height: 35dvh;
+      max-height: 36dvh;
       overflow-y: auto;
       z-index: 1000;
     }
@@ -232,6 +236,14 @@
     .summary-stats strong {
       color: var(--accent);
       font-size: 14px;
+    }
+    .start-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 11px;
     }
     .route-list {
       display: flex;
@@ -284,7 +296,7 @@
   <div class="top-row">
     <div class="title">
       <span>USJ 最速攻略マップ</span>
-      <span class="badge-live">OSM実地図</span>
+      <span class="badge-live">実測座標済</span>
     </div>
     <div class="btn-group">
       <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
@@ -300,18 +312,19 @@
 
   <div class="scroll-bar" style="margin-bottom: 4px;">
     <button class="chip cat-toggle active" data-cat="attraction" onclick="toggleCategory('attraction', this)">🎢 アトラクション</button>
+    <button class="chip cat-toggle" data-cat="toilet" onclick="toggleCategory('toilet', this)">🚻 トイレ</button>
+    <button class="chip cat-toggle" data-cat="facility" onclick="toggleCategory('facility', this)">🚏 駅・駐車場・施設</button>
     <button class="chip cat-toggle" data-cat="food" onclick="toggleCategory('food', this)">🍔 レストラン</button>
-    <button class="chip cat-toggle" data-cat="toilet" onclick="toggleCategory('toilet', this)">🚻 穴場トイレ</button>
   </div>
 
   <div class="scroll-bar" id="areaBar">
     <button class="chip active" onclick="focusArea('all', this)">全体</button>
     <button class="chip" onclick="focusArea('nintendo', this)">マリオ・ドンキー</button>
     <button class="chip" onclick="focusArea('potter', this)">ハリポタ</button>
-    <button class="chip" onclick="focusArea('jurassic', this)">ジュラシック</button>
     <button class="chip" onclick="focusArea('amity', this)">アミティ・WW</button>
-    <button class="chip" onclick="focusArea('minion', this)">ミニオン・SF</button>
-    <button class="chip" onclick="focusArea('hollywood', this)">ハリウッド・NY</button>
+    <button class="chip" onclick="focusArea('jurassic', this)">ジュラシック</button>
+    <button class="chip" onclick="focusArea('minion', this)">ミニオン</button>
+    <button class="chip" onclick="focusArea('entrance', this)">ゲート・駅・駐車場</button>
   </div>
 </header>
 
@@ -323,8 +336,12 @@
       攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0</strong>分
     </div>
     <div style="display:flex; gap:6px; align-items:center;">
-      <button class="btn-action" style="padding:3px 7px; font-size:10px; background:#475569;" onclick="copySpotsJson()">SPOTS出力</button>
-      <span style="font-size:11px; color:var(--muted);">ピンをタップで追加/解除</span>
+      <select class="start-select" id="startPreset" onchange="changeStartPreset(this.value)">
+        <option value="entrance">出発: エントランス・入場口</option>
+        <option value="parking">出発: 駐車場</option>
+        <option value="station">出発: JRユニバーサルシティ駅</option>
+      </select>
+      <button class="btn-action" style="padding:3px 7px; font-size:10px; background:#475569;" onclick="copySpotsJson()">JSON</button>
     </div>
   </div>
   <div class="route-list" id="routeList"></div>
@@ -333,7 +350,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const map = L.map("map", {
-    center: [34.6656, 135.4324],
+    center: [34.6663, 135.4325],
     zoom: 16.5,
     zoomSnap: 0.25,
     zoomControl: false
@@ -344,73 +361,81 @@
     maxZoom: 19
   }).addTo(map);
 
+  // 実測座標に合わせたエリア別ズーム
   const AREA_VIEWS = {
-    all:       { center: [34.6656, 135.4324], zoom: 16.5 },
-    nintendo:  { center: [34.6652, 135.4293], zoom: 18 },
-    potter:    { center: [34.6664, 135.4302], zoom: 18 },
-    jurassic:  { center: [34.6673, 135.4326], zoom: 18 },
-    amity:     { center: [34.6666, 135.4313], zoom: 18 },
-    minion:    { center: [34.6664, 135.4342], zoom: 18 },
-    hollywood: { center: [34.6645, 135.4335], zoom: 17.5 }
+    all:      { center: [34.6663, 135.4325], zoom: 16.5 },
+    nintendo: { center: [34.6682, 135.4303], zoom: 18 },
+    potter:   { center: [34.6686, 135.4318], zoom: 18 },
+    amity:    { center: [34.6664, 135.4308], zoom: 17.5 },
+    jurassic: { center: [34.6640, 135.4305], zoom: 18 },
+    minion:   { center: [34.6631, 135.4324], zoom: 18 },
+    entrance: { center: [34.6678, 135.4345], zoom: 17 }
   };
 
-  // 送っていただいた情報を反映したスポット一覧（座標は「🎯 座標取得」で微調整可能）
+  // 出発地プリセット（実測座標）
+  const START_PRESETS = {
+    entrance: { lat: 34.667276, lng: 135.435151, label: "エントランス・入場口" },
+    parking:  { lat: 34.667931, lng: 135.428469, label: "駐車場" },
+    station:  { lat: 34.667927, lng: 135.438673, label: "JRユニバーサルシティ駅" }
+  };
+
+  // いただいた実測緯度・経度を完全反映したマスターデータ
   let SPOTS = [
     // スーパー・ニンテンドー・ワールド＆ドンキーコング・カントリー
-    { id: "mario_kart", name: "マリオカート（クッパ城）", area: "nintendo", cat: "attraction", lat: 34.6654, lng: 135.4293, wait: 75, duration: 5 },
-    { id: "yoshi", name: "ヨッシー・アドベンチャー（1階入口）", area: "nintendo", cat: "attraction", lat: 34.6651, lng: 135.4296, wait: 45, duration: 5 },
-    { id: "dk_mine", name: "ドンキーコングのクレイジー・トロッコ", area: "nintendo", cat: "attraction", lat: 34.6648, lng: 135.4288, wait: 95, duration: 4 },
-    { id: "key_piranha", name: "パックンフラワー・アラームパニック", area: "nintendo", cat: "attraction", lat: 34.66525, lng: 135.42945, wait: 20, duration: 3 },
-    { id: "key_goomba", name: "クリボー・クルクルクランク", area: "nintendo", cat: "attraction", lat: 34.66520, lng: 135.42940, wait: 15, duration: 3 },
-    { id: "key_koopa", name: "ノコノコ・POWブロックパンチ", area: "nintendo", cat: "attraction", lat: 34.66530, lng: 135.42935, wait: 20, duration: 3 },
-    { id: "key_bobomb", name: "ボムへい・バラバラパズル", area: "nintendo", cat: "attraction", lat: 34.66535, lng: 135.42930, wait: 15, duration: 3 },
-    { id: "key_thwomp", name: "ドッスン・フリップパネル", area: "nintendo", cat: "attraction", lat: 34.66540, lng: 135.42925, wait: 15, duration: 3 },
-    { id: "key_bowserjr", name: "クッパJr. ボスバトル", area: "nintendo", cat: "attraction", lat: 34.66545, lng: 135.42920, wait: 35, duration: 6 },
-    { id: "key_slot", name: "スロット", area: "nintendo", cat: "attraction", lat: 34.66515, lng: 135.42950, wait: 10, duration: 2 },
-    { id: "mario_toilet", name: "マリオ側トイレ（DK内なし・こちら利用）", area: "nintendo", cat: "toilet", lat: 34.6652, lng: 135.4298, wait: 0, duration: 0 },
+    { id: "mario_kart", name: "マリオカート（クッパ城）", area: "nintendo", cat: "attraction", lat: 34.667947, lng: 135.430186, wait: 75, duration: 5 },
+    { id: "yoshi", name: "ヨッシー・アドベンチャー（1階入口）", area: "nintendo", cat: "attraction", lat: 34.667940, lng: 135.430355, wait: 45, duration: 5 },
+    { id: "dk_mine", name: "ドンキーコングのクレイジー・トロッコ", area: "nintendo", cat: "attraction", lat: 34.668860, lng: 135.430519, wait: 95, duration: 4 },
+    { id: "toilet_nintendo_north", name: "トイレ（ニンテンドーエリア奥側）", area: "nintendo", cat: "toilet", lat: 34.668174, lng: 135.430637, wait: 0, duration: 0 },
+    { id: "toilet_nintendo_south", name: "トイレ（ニンテンドーエリア入口側）", area: "nintendo", cat: "toilet", lat: 34.667748, lng: 135.430285, wait: 0, duration: 0 },
 
     // ハリー・ポッター
-    { id: "hp_fj", name: "フォービドゥン・ジャーニー", area: "potter", cat: "attraction", lat: 34.6668, lng: 135.4298, wait: 60, duration: 5 },
-    { id: "hp_hippo", name: "フライト・オブ・ザ・ヒッポグリフ", area: "potter", cat: "attraction", lat: 34.6663, lng: 135.4303, wait: 40, duration: 3 },
-    { id: "hp_ollivander", name: "オリバンダーの店", area: "potter", cat: "attraction", lat: 34.6666, lng: 135.4301, wait: 25, duration: 8 },
-    { id: "hp_food", name: "三本の箒", area: "potter", cat: "food", lat: 34.6665, lng: 135.4306, wait: 20, duration: 35 },
+    { id: "hp_fj", name: "ハリー・ポッター・フォービドゥン・ジャーニー", area: "potter", cat: "attraction", lat: 34.668648, lng: 135.431699, wait: 60, duration: 5 },
+    { id: "hp_hippo", name: "フライト・オブ・ザ・ヒッポグリフ", area: "potter", cat: "attraction", lat: 34.668597, lng: 135.432005, wait: 40, duration: 3 },
 
     // アミティ・ビレッジ＆ウォーターワールド
-    { id: "jaws", name: "ジョーズ", area: "amity", cat: "attraction", lat: 34.6667, lng: 135.4316, wait: 35, duration: 7 },
-    { id: "waterworld", name: "ウォーターワールド", area: "amity", cat: "attraction", lat: 34.6662, lng: 135.4311, wait: 15, duration: 20 },
-    { id: "jaws_toilet", name: "ジョーズ向かい広めトイレ（おすすめ）", area: "amity", cat: "toilet", lat: 34.6664, lng: 135.4318, wait: 0, duration: 0 },
+    { id: "jaws", name: "ジョーズ", area: "amity", cat: "attraction", lat: 34.666200, lng: 135.431699, wait: 35, duration: 7 },
+    { id: "waterworld", name: "ウォーターワールド", area: "amity", cat: "attraction", lat: 34.666729, lng: 135.429819, wait: 15, duration: 20 },
 
     // ジュラシック・パーク
-    { id: "fly_dino", name: "ザ・フライング・ダイナソー", area: "jurassic", cat: "attraction", lat: 34.6675, lng: 135.4328, wait: 65, duration: 3 },
-    { id: "jp_ride", name: "ジュラシック・パーク・ザ・ライド", area: "jurassic", cat: "attraction", lat: 34.6672, lng: 135.4322, wait: 40, duration: 7 },
-    { id: "dino_raptor", name: "ジュラシック・ワールド・ラプター・アラート", area: "jurassic", cat: "attraction", lat: 34.6674, lng: 135.4325, wait: 15, duration: 15 },
-    { id: "dino_encounter", name: "ジュラシック・ワールド・ディノ・エンカウンター", area: "jurassic", cat: "attraction", lat: 34.6673, lng: 135.4324, wait: 20, duration: 15 },
-    { id: "dino_baby", name: "ジュラシック・ワールド・ベイビー・ディノ", area: "jurassic", cat: "attraction", lat: 34.6671, lng: 135.4326, wait: 15, duration: 15 },
+    { id: "fly_dino", name: "ザ・フライング・ダイナソー", area: "jurassic", cat: "attraction", lat: 34.663539, lng: 135.430425, wait: 65, duration: 3 },
+    { id: "jp_ride", name: "ジュラシック・パーク・ザ・ライド", area: "jurassic", cat: "attraction", lat: 34.664404, lng: 135.430634, wait: 40, duration: 7 },
 
-    // ミニオン・パーク＆サンフランシスコ
-    { id: "minion_ride", name: "ミニオン・ハチャメチャ・ライド", area: "minion", cat: "attraction", lat: 34.6665, lng: 135.4345, wait: 50, duration: 5 },
-    { id: "minion_ice", name: "ミニオン・ハチャメチャ・アイス", area: "minion", cat: "attraction", lat: 34.6666, lng: 135.4343, wait: 35, duration: 3 },
-    { id: "minion_mission", name: "ミニオン・ハチャメチャ・ミッション（SF）", area: "minion", cat: "attraction", lat: 34.6670, lng: 135.4338, wait: 35, duration: 6 },
+    // ミニオン・パーク
+    { id: "minion_ride", name: "ミニオン・ハチャメチャ・ライド", area: "minion", cat: "attraction", lat: 34.663122, lng: 135.432388, wait: 50, duration: 5 },
 
-    // ハリウッド＆ニューヨーク
-    { id: "cinema_4d", name: "4-Dシアター", area: "hollywood", cat: "attraction", lat: 34.6642, lng: 135.4339, wait: 30, duration: 20 },
-    { id: "hollywood_dream", name: "ハリウッド・ドリーム・ザ・ライド", area: "hollywood", cat: "attraction", lat: 34.6643, lng: 135.4332, wait: 70, duration: 3 },
-    { id: "monsters_rock", name: "ユニバーサル・モンスター・ロックンロール", area: "hollywood", cat: "attraction", lat: 34.6648, lng: 135.4328, wait: 20, duration: 25 },
-    { id: "space_fantasy", name: "スペース・ファンタジー・ザ・ライド", area: "hollywood", cat: "attraction", lat: 34.6647, lng: 135.4340, wait: 45, duration: 4 },
-    { id: "curious_george", name: "プレイング・ウィズおさるのジョージ", area: "hollywood", cat: "attraction", lat: 34.6646, lng: 135.4336, wait: 20, duration: 15 },
-    { id: "sing", name: "シング・オン・ツアー", area: "hollywood", cat: "attraction", lat: 34.6649, lng: 135.4331, wait: 25, duration: 18 },
-    { id: "gramercy", name: "グラマシーパーク（NY）", area: "hollywood", cat: "attraction", lat: 34.6654, lng: 135.4335, wait: 10, duration: 15 },
-    { id: "conan_4d", name: "名探偵コナン 4-D（NY）", area: "hollywood", cat: "attraction", lat: 34.6656, lng: 135.4344, wait: 30, duration: 20 },
-    { id: "gate_food", name: "ハリウッド大通りレストラン", area: "hollywood", cat: "food", lat: 34.6644, lng: 135.4337, wait: 15, duration: 30 }
+    // トイレ（エントランス・ハリウッド周辺実測）
+    { id: "toilet_globe", name: "トイレ（地球儀モニュメント付近）", area: "entrance", cat: "toilet", lat: 34.667709, lng: 135.434337, wait: 0, duration: 0 },
+    { id: "toilet_ticket", name: "トイレ（チケット売り場付近）", area: "entrance", cat: "toilet", lat: 34.667333, lng: 135.435851, wait: 0, duration: 0 },
+    { id: "toilet_entrance_in", name: "トイレ（エントランス入場口内側）", area: "entrance", cat: "toilet", lat: 34.666965, lng: 135.434695, wait: 0, duration: 0 },
+    { id: "toilet_hollywood_1", name: "トイレ（ハリウッド大通り①）", area: "entrance", cat: "toilet", lat: 34.666014, lng: 135.434625, wait: 0, duration: 0 },
+    { id: "toilet_hollywood_2", name: "トイレ（ハリウッド大通り②）", area: "entrance", cat: "toilet", lat: 34.665712, lng: 135.434070, wait: 0, duration: 0 },
+
+    // アクセス・ショップ・ゲート施設（実測）
+    { id: "fac_parking", name: "駐車場", area: "entrance", cat: "facility", lat: 34.667931, lng: 135.428469, wait: 0, duration: 0 },
+    { id: "fac_station", name: "JRユニバーサルシティ駅", area: "entrance", cat: "facility", lat: 34.667927, lng: 135.438673, wait: 0, duration: 0 },
+    { id: "fac_path_parking", name: "通路（駐車場〜入口途中）", area: "entrance", cat: "facility", lat: 34.669597, lng: 135.431035, wait: 0, duration: 0 },
+    { id: "fac_bus_taxi", name: "タクシー・バス乗り場", area: "entrance", cat: "facility", lat: 34.669077, lng: 135.432799, wait: 0, duration: 0 },
+    { id: "fac_globe", name: "ユニバーサル地球儀モニュメント", area: "entrance", cat: "facility", lat: 34.667958, lng: 135.435313, wait: 0, duration: 0 },
+    { id: "fac_ticket", name: "チケット売り場", area: "entrance", cat: "facility", lat: 34.667539, lng: 135.435451, wait: 0, duration: 0 },
+    { id: "fac_entrance", name: "エントランス・入場口", area: "entrance", cat: "facility", lat: 34.667276, lng: 135.435151, wait: 0, duration: 0 },
+    { id: "fac_shop", name: "ショップ（大通り）", area: "entrance", cat: "facility", lat: 34.666634, lng: 135.435033, wait: 0, duration: 0 }
   ];
 
   let visibleCats = new Set(["attraction"]);
-  let selectedIds = ["mario_kart", "dk_mine", "hp_fj", "fly_dino", "hollywood_dream"];
-  let currentPos = { lat: 34.6638, lng: 135.4342 };
+  let selectedIds = ["mario_kart", "dk_mine", "hp_fj", "jaws", "fly_dino", "minion_ride"];
+  let currentPos = { ...START_PRESETS.entrance };
   let markersLayer = L.layerGroup().addTo(map);
   let routePolyline = null;
   let pickMode = false;
   let lastCoordSnippet = "";
+
+  function changeStartPreset(key) {
+    if (START_PRESETS[key]) {
+      currentPos = { ...START_PRESETS[key] };
+      map.flyTo([currentPos.lat, currentPos.lng], 17);
+      render();
+    }
+  }
 
   function togglePickMode() {
     pickMode = !pickMode;
@@ -482,9 +507,16 @@
 
       const waitClass = spot.wait >= 60 ? "wait-high" : spot.wait >= 35 ? "wait-mid" : "wait-low";
       const badgeHtml = order ? `<div class="route-num">${order}</div>` : "";
-      const waitHtml = spot.cat === "attraction"
-        ? `<div class="wait-badge ${waitClass}">${spot.wait}分</div>`
-        : `<div style="font-size:8.5px;color:#fde68a;">${spot.cat === "toilet" ? "トイレ" : "飲食"}</div>`;
+      let subHtml = "";
+      if (spot.cat === "attraction") {
+        subHtml = `<div class="wait-badge ${waitClass}">${spot.wait}分</div>`;
+      } else if (spot.cat === "toilet") {
+        subHtml = `<div style="font-size:8.5px;color:#a7f3d0;">トイレ</div>`;
+      } else if (spot.cat === "food") {
+        subHtml = `<div style="font-size:8.5px;color:#fde68a;">飲食</div>`;
+      } else {
+        subHtml = `<div style="font-size:8.5px;color:#cbd5e1;">施設</div>`;
+      }
 
       const icon = L.divIcon({
         className: "",
@@ -493,7 +525,7 @@
             <div class="pin-card">
               ${badgeHtml}
               <div>${spot.name}</div>
-              ${waitHtml}
+              ${subHtml}
             </div>
           </div>`
       });
