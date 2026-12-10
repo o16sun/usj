@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>USJ 最速攻略リアルマップ（座標調整対応）</title>
+  <title>USJ 最速攻略リアルマップ（スポット拡充・座標調整対応）</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -78,7 +78,6 @@
       box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
     }
 
-    /* 座標ピックアップ用バー */
     .coord-bar {
       display: none;
       background: #1e293b;
@@ -148,7 +147,6 @@
     }
     #map.picking-mode { cursor: crosshair; }
 
-    /* カスタムピン */
     .spot-pin {
       display: flex;
       flex-direction: column;
@@ -212,7 +210,6 @@
     .wait-mid { background: #d97706; color: #fff; }
     .wait-high { background: #dc2626; color: #fff; }
 
-    /* 下部ドロワー */
     .bottom-sheet {
       background: var(--panel);
       border-top: 1px solid #334155;
@@ -357,31 +354,53 @@
     hollywood: { center: [34.6645, 135.4335], zoom: 17.5 }
   };
 
-  // まずはここを正確な実座標に直していくマスターデータ
+  // 送っていただいた情報を反映したスポット一覧（座標は「🎯 座標取得」で微調整可能）
   let SPOTS = [
-    { id: "dk_mine", name: "ドンキーコング", area: "nintendo", cat: "attraction", lat: 34.6648, lng: 135.4288, wait: 95, duration: 4 },
-    { id: "mario_kart", name: "マリオカート", area: "nintendo", cat: "attraction", lat: 34.6654, lng: 135.4293, wait: 75, duration: 5 },
-    { id: "yoshi", name: "ヨッシー", area: "nintendo", cat: "attraction", lat: 34.6651, lng: 135.4296, wait: 45, duration: 5 },
-    { id: "mario_toilet", name: "マリオ側トイレ(DK前推奨)", area: "nintendo", cat: "toilet", lat: 34.6652, lng: 135.4298, wait: 0, duration: 0 },
+    // スーパー・ニンテンドー・ワールド＆ドンキーコング・カントリー
+    { id: "mario_kart", name: "マリオカート（クッパ城）", area: "nintendo", cat: "attraction", lat: 34.6654, lng: 135.4293, wait: 75, duration: 5 },
+    { id: "yoshi", name: "ヨッシー・アドベンチャー（1階入口）", area: "nintendo", cat: "attraction", lat: 34.6651, lng: 135.4296, wait: 45, duration: 5 },
+    { id: "dk_mine", name: "ドンキーコングのクレイジー・トロッコ", area: "nintendo", cat: "attraction", lat: 34.6648, lng: 135.4288, wait: 95, duration: 4 },
+    { id: "key_piranha", name: "パックンフラワー・アラームパニック", area: "nintendo", cat: "attraction", lat: 34.66525, lng: 135.42945, wait: 20, duration: 3 },
+    { id: "key_goomba", name: "クリボー・クルクルクランク", area: "nintendo", cat: "attraction", lat: 34.66520, lng: 135.42940, wait: 15, duration: 3 },
+    { id: "key_koopa", name: "ノコノコ・POWブロックパンチ", area: "nintendo", cat: "attraction", lat: 34.66530, lng: 135.42935, wait: 20, duration: 3 },
+    { id: "key_bobomb", name: "ボムへい・バラバラパズル", area: "nintendo", cat: "attraction", lat: 34.66535, lng: 135.42930, wait: 15, duration: 3 },
+    { id: "key_thwomp", name: "ドッスン・フリップパネル", area: "nintendo", cat: "attraction", lat: 34.66540, lng: 135.42925, wait: 15, duration: 3 },
+    { id: "key_bowserjr", name: "クッパJr. ボスバトル", area: "nintendo", cat: "attraction", lat: 34.66545, lng: 135.42920, wait: 35, duration: 6 },
+    { id: "key_slot", name: "スロット", area: "nintendo", cat: "attraction", lat: 34.66515, lng: 135.42950, wait: 10, duration: 2 },
+    { id: "mario_toilet", name: "マリオ側トイレ（DK内なし・こちら利用）", area: "nintendo", cat: "toilet", lat: 34.6652, lng: 135.4298, wait: 0, duration: 0 },
 
-    { id: "hp_fj", name: "フォービドゥン", area: "potter", cat: "attraction", lat: 34.6668, lng: 135.4298, wait: 60, duration: 5 },
-    { id: "hp_hippo", name: "ヒッポグリフ", area: "potter", cat: "attraction", lat: 34.6663, lng: 135.4303, wait: 40, duration: 3 },
+    // ハリー・ポッター
+    { id: "hp_fj", name: "フォービドゥン・ジャーニー", area: "potter", cat: "attraction", lat: 34.6668, lng: 135.4298, wait: 60, duration: 5 },
+    { id: "hp_hippo", name: "フライト・オブ・ザ・ヒッポグリフ", area: "potter", cat: "attraction", lat: 34.6663, lng: 135.4303, wait: 40, duration: 3 },
+    { id: "hp_ollivander", name: "オリバンダーの店", area: "potter", cat: "attraction", lat: 34.6666, lng: 135.4301, wait: 25, duration: 8 },
     { id: "hp_food", name: "三本の箒", area: "potter", cat: "food", lat: 34.6665, lng: 135.4306, wait: 20, duration: 35 },
 
+    // アミティ・ビレッジ＆ウォーターワールド
     { id: "jaws", name: "ジョーズ", area: "amity", cat: "attraction", lat: 34.6667, lng: 135.4316, wait: 35, duration: 7 },
     { id: "waterworld", name: "ウォーターワールド", area: "amity", cat: "attraction", lat: 34.6662, lng: 135.4311, wait: 15, duration: 20 },
-    { id: "jaws_toilet", name: "ジョーズ向かい広めトイレ", area: "amity", cat: "toilet", lat: 34.6664, lng: 135.4318, wait: 0, duration: 0 },
+    { id: "jaws_toilet", name: "ジョーズ向かい広めトイレ（おすすめ）", area: "amity", cat: "toilet", lat: 34.6664, lng: 135.4318, wait: 0, duration: 0 },
 
-    { id: "fly_dino", name: "フライング恐竜", area: "jurassic", cat: "attraction", lat: 34.6675, lng: 135.4328, wait: 65, duration: 3 },
-    { id: "jp_ride", name: "JP・ザ・ライド", area: "jurassic", cat: "attraction", lat: 34.6672, lng: 135.4322, wait: 40, duration: 7 },
+    // ジュラシック・パーク
+    { id: "fly_dino", name: "ザ・フライング・ダイナソー", area: "jurassic", cat: "attraction", lat: 34.6675, lng: 135.4328, wait: 65, duration: 3 },
+    { id: "jp_ride", name: "ジュラシック・パーク・ザ・ライド", area: "jurassic", cat: "attraction", lat: 34.6672, lng: 135.4322, wait: 40, duration: 7 },
+    { id: "dino_raptor", name: "ジュラシック・ワールド・ラプター・アラート", area: "jurassic", cat: "attraction", lat: 34.6674, lng: 135.4325, wait: 15, duration: 15 },
+    { id: "dino_encounter", name: "ジュラシック・ワールド・ディノ・エンカウンター", area: "jurassic", cat: "attraction", lat: 34.6673, lng: 135.4324, wait: 20, duration: 15 },
+    { id: "dino_baby", name: "ジュラシック・ワールド・ベイビー・ディノ", area: "jurassic", cat: "attraction", lat: 34.6671, lng: 135.4326, wait: 15, duration: 15 },
 
-    { id: "minion_ride", name: "ミニオンライド", area: "minion", cat: "attraction", lat: 34.6665, lng: 135.4345, wait: 50, duration: 5 },
-    { id: "minion_mission", name: "ミニオン・ミッション(SF)", area: "minion", cat: "attraction", lat: 34.6670, lng: 135.4338, wait: 35, duration: 6 },
+    // ミニオン・パーク＆サンフランシスコ
+    { id: "minion_ride", name: "ミニオン・ハチャメチャ・ライド", area: "minion", cat: "attraction", lat: 34.6665, lng: 135.4345, wait: 50, duration: 5 },
+    { id: "minion_ice", name: "ミニオン・ハチャメチャ・アイス", area: "minion", cat: "attraction", lat: 34.6666, lng: 135.4343, wait: 35, duration: 3 },
+    { id: "minion_mission", name: "ミニオン・ハチャメチャ・ミッション（SF）", area: "minion", cat: "attraction", lat: 34.6670, lng: 135.4338, wait: 35, duration: 6 },
 
-    { id: "conan_4d", name: "コナン 4-D", area: "hollywood", cat: "attraction", lat: 34.6656, lng: 135.4344, wait: 30, duration: 20 },
-    { id: "hollywood_dream", name: "ハリドリ", area: "hollywood", cat: "attraction", lat: 34.6643, lng: 135.4332, wait: 70, duration: 3 },
-    { id: "space_fantasy", name: "スペファン", area: "hollywood", cat: "attraction", lat: 34.6647, lng: 135.4340, wait: 45, duration: 4 },
+    // ハリウッド＆ニューヨーク
+    { id: "cinema_4d", name: "4-Dシアター", area: "hollywood", cat: "attraction", lat: 34.6642, lng: 135.4339, wait: 30, duration: 20 },
+    { id: "hollywood_dream", name: "ハリウッド・ドリーム・ザ・ライド", area: "hollywood", cat: "attraction", lat: 34.6643, lng: 135.4332, wait: 70, duration: 3 },
+    { id: "monsters_rock", name: "ユニバーサル・モンスター・ロックンロール", area: "hollywood", cat: "attraction", lat: 34.6648, lng: 135.4328, wait: 20, duration: 25 },
+    { id: "space_fantasy", name: "スペース・ファンタジー・ザ・ライド", area: "hollywood", cat: "attraction", lat: 34.6647, lng: 135.4340, wait: 45, duration: 4 },
+    { id: "curious_george", name: "プレイング・ウィズおさるのジョージ", area: "hollywood", cat: "attraction", lat: 34.6646, lng: 135.4336, wait: 20, duration: 15 },
     { id: "sing", name: "シング・オン・ツアー", area: "hollywood", cat: "attraction", lat: 34.6649, lng: 135.4331, wait: 25, duration: 18 },
+    { id: "gramercy", name: "グラマシーパーク（NY）", area: "hollywood", cat: "attraction", lat: 34.6654, lng: 135.4335, wait: 10, duration: 15 },
+    { id: "conan_4d", name: "名探偵コナン 4-D（NY）", area: "hollywood", cat: "attraction", lat: 34.6656, lng: 135.4344, wait: 30, duration: 20 },
     { id: "gate_food", name: "ハリウッド大通りレストラン", area: "hollywood", cat: "food", lat: 34.6644, lng: 135.4337, wait: 15, duration: 30 }
   ];
 
@@ -393,7 +412,6 @@
   let pickMode = false;
   let lastCoordSnippet = "";
 
-  // 座標ピックアップモードの切替
   function togglePickMode() {
     pickMode = !pickMode;
     document.getElementById("btnPick").classList.toggle("active", pickMode);
