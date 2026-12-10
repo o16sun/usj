@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>USJ 最速攻略リアルマップ</title>
+  <title>USJ 最速攻略リアルマップ（座標調整対応）</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #0f172a;
-      --panel: rgba(15, 23, 42, 0.95);
+      --panel: rgba(15, 23, 42, 0.96);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --route: #ef4444;
       --green: #22c55e;
+      --amber: #f59e0b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -37,6 +38,8 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 6px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .title {
       font-size: 14px;
@@ -54,19 +57,58 @@
     }
     .btn-group {
       display: flex;
-      gap: 6px;
+      gap: 5px;
+      flex-wrap: wrap;
     }
     .btn-action {
       background: #0284c7;
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 5px 9px;
+      padding: 5px 8px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
     .btn-gps { background: #0d9488; }
+    .btn-pick { background: #475569; }
+    .btn-pick.active {
+      background: var(--amber);
+      color: #0f172a;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+    }
+
+    /* 座標ピックアップ用バー */
+    .coord-bar {
+      display: none;
+      background: #1e293b;
+      border: 1px solid var(--amber);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      font-size: 11px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .coord-bar.show { display: flex; }
+    .coord-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #fde68a;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .btn-mini {
+      background: var(--amber);
+      color: #0f172a;
+      border: none;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
     .scroll-bar {
       display: flex;
@@ -104,6 +146,7 @@
       width: 100%;
       background: #cbd5e1;
     }
+    #map.picking-mode { cursor: crosshair; }
 
     /* カスタムピン */
     .spot-pin {
@@ -186,6 +229,8 @@
       margin-bottom: 6px;
       padding-bottom: 6px;
       border-bottom: 1px solid #334155;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .summary-stats strong {
       color: var(--accent);
@@ -245,9 +290,15 @@
       <span class="badge-live">OSM実地図</span>
     </div>
     <div class="btn-group">
-      <button class="btn-action btn-gps" onclick="useRealGPS()">📍 GPS現在地</button>
+      <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
+      <button class="btn-action btn-gps" onclick="useRealGPS()">📍 GPS</button>
       <button class="btn-action" onclick="simulateWaitUpdate()">↻ 待ち更新</button>
     </div>
+  </div>
+
+  <div class="coord-bar" id="coordBar">
+    <span class="coord-text" id="coordOutput">地図をクリックすると lat, lng が表示されます</span>
+    <button class="btn-mini" onclick="copyCoord()">コピー</button>
   </div>
 
   <div class="scroll-bar" style="margin-bottom: 4px;">
@@ -274,14 +325,16 @@
     <div class="summary-stats">
       攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0</strong>分
     </div>
-    <span style="font-size:11px; color:var(--muted);">ピンをタップで追加/解除</span>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <button class="btn-action" style="padding:3px 7px; font-size:10px; background:#475569;" onclick="copySpotsJson()">SPOTS出力</button>
+      <span style="font-size:11px; color:var(--muted);">ピンをタップで追加/解除</span>
+    </div>
   </div>
   <div class="route-list" id="routeList"></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // 1. OpenStreetMap公式タイル（APIキー不要）
   const map = L.map("map", {
     center: [34.6656, 135.4324],
     zoom: 16.5,
@@ -304,8 +357,8 @@
     hollywood: { center: [34.6645, 135.4335], zoom: 17.5 }
   };
 
-  // 2. 実緯度経度ベースのUSJスポットデータ
-  const SPOTS = [
+  // まずはここを正確な実座標に直していくマスターデータ
+  let SPOTS = [
     { id: "dk_mine", name: "ドンキーコング", area: "nintendo", cat: "attraction", lat: 34.6648, lng: 135.4288, wait: 95, duration: 4 },
     { id: "mario_kart", name: "マリオカート", area: "nintendo", cat: "attraction", lat: 34.6654, lng: 135.4293, wait: 75, duration: 5 },
     { id: "yoshi", name: "ヨッシー", area: "nintendo", cat: "attraction", lat: 34.6651, lng: 135.4296, wait: 45, duration: 5 },
@@ -337,6 +390,35 @@
   let currentPos = { lat: 34.6638, lng: 135.4342 };
   let markersLayer = L.layerGroup().addTo(map);
   let routePolyline = null;
+  let pickMode = false;
+  let lastCoordSnippet = "";
+
+  // 座標ピックアップモードの切替
+  function togglePickMode() {
+    pickMode = !pickMode;
+    document.getElementById("btnPick").classList.toggle("active", pickMode);
+    document.getElementById("coordBar").classList.toggle("show", pickMode);
+    document.getElementById("map").classList.toggle("picking-mode", pickMode);
+  }
+
+  map.on("click", e => {
+    if (!pickMode) return;
+    const lat = Number(e.latlng.lat.toFixed(6));
+    const lng = Number(e.latlng.lng.toFixed(6));
+    lastCoordSnippet = `lat: ${lat}, lng: ${lng}`;
+    document.getElementById("coordOutput").textContent = lastCoordSnippet;
+  });
+
+  function copyCoord() {
+    if (!lastCoordSnippet) return;
+    navigator.clipboard?.writeText(lastCoordSnippet);
+  }
+
+  function copySpotsJson() {
+    const jsonText = JSON.stringify(SPOTS, null, 2);
+    navigator.clipboard?.writeText(jsonText);
+    alert("現在のSPOTSデータをクリップボードにコピーしました！");
+  }
 
   function calcWalkMinutes(p1, p2) {
     const meters = map.distance([p1.lat, p1.lng], [p2.lat, p2.lng]);
@@ -399,7 +481,9 @@
       });
 
       const marker = L.marker([spot.lat, spot.lng], { icon });
-      marker.on("click", () => toggleSelectSpot(spot.id));
+      marker.on("click", () => {
+        if (!pickMode) toggleSelectSpot(spot.id);
+      });
       marker.addTo(markersLayer);
     });
 
@@ -477,7 +561,7 @@
         map.flyTo([currentPos.lat, currentPos.lng], 17.5);
         render();
       },
-      err => alert("位置情報の取得が許可されていません（パーク外の場合は初期ゲート位置のままテストできます）")
+      err => alert("位置情報の取得が許可されていません")
     );
   }
 
