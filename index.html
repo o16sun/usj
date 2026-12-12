@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>USJ 統合マップ（画像ベース）</title>
+  <title>USJ 最速攻略マップ（航空写真ベース）</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -133,8 +133,8 @@
 <header>
   <div class="top-row">
     <div class="title">
-      <span>USJ 統合マップ</span>
-      <span class="badge">画像ベース</span>
+      <span>USJ 最速攻略マップ</span>
+      <span class="badge">航空写真ベース</span>
     </div>
     <div class="btn-group">
       <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
@@ -182,16 +182,15 @@
     <div class="picker-chips" id="pickerChips"></div>
   </div>
 
-  <div class="credit-note">出典：国土地理院（空中写真をもとに統合・計測）</div>
+  <div class="credit-note">出典：国土地理院</div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-  // ▼ 結合した画像のピクセルサイズと、画像横幅あたりの想定メートル数に合わせて調整してください
-  const IMG_W = 2400;
-  const IMG_H = 1600;
-  const ESTIMATED_WIDTH_METERS = 1400;
-  const METERS_PER_PX = ESTIMATED_WIDTH_METERS / IMG_W;
+  // 画像の実際のピクセルサイズに合わせて調整（例: 1200 x 900）
+  let IMG_W = 1200;
+  let IMG_H = 900;
+  const ESTIMATED_WIDTH_METERS = 1500;
 
   const map = L.map("map", {
     crs: L.CRS.Simple,
@@ -200,34 +199,50 @@
     zoomSnap: 0.25
   });
 
-  const bounds = [[0, 0], [IMG_H, IMG_W]];
-  // 結合した画像ファイルを配置したら下のコメントを外してください
-  // L.imageOverlay("./usj-merged.jpg", bounds).addTo(map);
-  L.rectangle(bounds, { color: "#38bdf8", weight: 2, fillOpacity: 0.12 }).addTo(map);
-  map.fitBounds(bounds);
+  // 画像ファイル名に合わせて変更してください（例: "./usj-base.jpg"）
+  const IMAGE_URL = "./usj-base.jpg";
+  const imgProbe = new Image();
+  imgProbe.onload = () => {
+    IMG_W = imgProbe.naturalWidth || IMG_W;
+    IMG_H = imgProbe.naturalHeight || IMG_H;
+    const bounds = [[0, 0], [IMG_H, IMG_W]];
+    L.imageOverlay(IMAGE_URL, bounds).addTo(map);
+    map.fitBounds(bounds);
+    render();
+  };
+  imgProbe.onerror = () => {
+    const bounds = [[0, 0], [IMG_H, IMG_W]];
+    L.rectangle(bounds, { color: "#38bdf8", weight: 2, fillOpacity: 0.12 }).addTo(map);
+    map.fitBounds(bounds);
+    render();
+  };
+  imgProbe.src = IMAGE_URL;
 
-  // 画像上の [x, y] ピクセル座標（結合画像に合わせて「🎯 座標取得」で調整してください）
+  function metersPerPx() {
+    return ESTIMATED_WIDTH_METERS / IMG_W;
+  }
+
+  // 画像上の [x, y] ピクセル座標（「🎯 座標取得」でクリックして書き換えてください）
   const START_PRESETS = {
-    entrance: { x: 1550, y: 820, label: "エントランス" },
-    parking:  { x: 650,  y: 950, label: "駐車場" },
-    station:  { x: 2050, y: 880, label: "駅" }
+    entrance: { x: 740, y: 540, label: "エントランス" },
+    parking:  { x: 260, y: 740, label: "駐車場" },
+    station:  { x: 1080, y: 630, label: "駅" }
   };
 
-  // 通路の中継ノード（画像上の [x, y]）
   const NODES = {
-    parking:  { x: 650,  y: 950 },
-    north_rd: { x: 1050, y: 1180 },
-    bus_area: { x: 1300, y: 1120 },
-    globe:    { x: 1520, y: 920 },
-    gate:     { x: 1550, y: 820 },
-    station:  { x: 2050, y: 880 },
-    main_st:  { x: 1480, y: 650 },
-    lagoon_n: { x: 1250, y: 760 },
-    nintendo: { x: 920,  y: 980 },
-    potter:   { x: 1080, y: 1030 },
-    jaws:     { x: 1050, y: 720 },
-    jurassic: { x: 950,  y: 420 },
-    minion:   { x: 1220, y: 380 }
+    parking:  { x: 260,  y: 740 },
+    north_rd: { x: 520,  y: 830 },
+    bus_area: { x: 640,  y: 760 },
+    globe:    { x: 760,  y: 590 },
+    gate:     { x: 740,  y: 540 },
+    station:  { x: 1080, y: 630 },
+    main_st:  { x: 710,  y: 440 },
+    lagoon_n: { x: 560,  y: 480 },
+    nintendo: { x: 470,  y: 590 },
+    potter:   { x: 540,  y: 620 },
+    jaws:     { x: 530,  y: 430 },
+    jurassic: { x: 430,  y: 250 },
+    minion:   { x: 580,  y: 210 }
   };
 
   const EDGES = [
@@ -292,17 +307,17 @@
     }
     return {
       latlngs: pxCoords.map(([x, y]) => [y, x]),
-      meters: totalPx * METERS_PER_PX
+      meters: totalPx * metersPerPx()
     };
   }
 
   let SPOTS = [
-    { id: "mario_kart", name: "マリオカート", x: 920, y: 980, wait: 75, duration: 5 },
-    { id: "dk_mine", name: "ドンキーコング", x: 960, y: 1060, wait: 95, duration: 4 },
-    { id: "hp_fj", name: "フォービドゥン", x: 1080, y: 1030, wait: 60, duration: 5 },
-    { id: "jaws", name: "ジョーズ", x: 1050, y: 720, wait: 35, duration: 7 },
-    { id: "fly_dino", name: "フライング恐竜", x: 950, y: 420, wait: 65, duration: 3 },
-    { id: "minion_ride", name: "ミニオンライド", x: 1220, y: 380, wait: 50, duration: 5 }
+    { id: "mario_kart", name: "マリオカート", x: 470, y: 590, wait: 75, duration: 5 },
+    { id: "dk_mine", name: "ドンキーコング", x: 500, y: 640, wait: 95, duration: 4 },
+    { id: "hp_fj", name: "フォービドゥン", x: 540, y: 620, wait: 60, duration: 5 },
+    { id: "jaws", name: "ジョーズ", x: 530, y: 430, wait: 35, duration: 7 },
+    { id: "fly_dino", name: "フライング恐竜", x: 430, y: 250, wait: 65, duration: 3 },
+    { id: "minion_ride", name: "ミニオンライド", x: 580, y: 210, wait: 50, duration: 5 }
   ];
 
   let selectedIds = ["mario_kart", "dk_mine", "hp_fj", "jaws"];
