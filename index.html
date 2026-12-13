@@ -227,8 +227,40 @@
     station:  { x: 1800, y: 1116, label: "ユニバーサルシティ駅" }
   };
 
-  // 取得いただいた通路・動線・スポット座標の中継ノード
   const NODES = {
+    // 園内通路座標（30点）
+    path_1:  { x: 1268, y: 967 },
+    path_2:  { x: 1263, y: 912 },
+    path_3:  { x: 1250, y: 848 },
+    path_4:  { x: 1247, y: 825 },
+    path_5:  { x: 1133, y: 844 },
+    path_6:  { x: 1100, y: 850 },
+    path_7:  { x: 1039, y: 809 },
+    path_8:  { x: 971,  y: 755 },
+    path_9:  { x: 956,  y: 737 },
+    path_10: { x: 975,  y: 707 },
+    path_11: { x: 928,  y: 781 },
+    path_12: { x: 842,  y: 798 },
+    path_13: { x: 806,  y: 775 },
+    path_14: { x: 739,  y: 717 },
+    path_15: { x: 674,  y: 698 },
+    path_16: { x: 608,  y: 702 },
+    path_17: { x: 561,  y: 726 },
+    path_18: { x: 506,  y: 786 },
+    path_19: { x: 496,  y: 825 },
+    path_20: { x: 571,  y: 1068 },
+    path_21: { x: 558,  y: 1144 },
+    path_22: { x: 835,  y: 839 },
+    path_23: { x: 790,  y: 882 },
+    path_24: { x: 774,  y: 952 },
+    path_25: { x: 758,  y: 1010 },
+    path_26: { x: 701,  y: 1013 },
+    path_27: { x: 718,  y: 1094 },
+    path_28: { x: 762,  y: 1148 },
+    path_29: { x: 774,  y: 1217 },
+    path_30: { x: 826,  y: 1280 },
+
+    // 駐車場〜駅〜入場口
     parking:       { x: 288,  y: 1153 },
     park_rd_1:     { x: 398,  y: 1344 },
     park_rd_2:     { x: 732,  y: 1456 },
@@ -251,7 +283,7 @@
     train_path_4:  { x: 1696, y: 1185 },
     station:       { x: 1800, y: 1116 },
 
-    // 園内主要動線ノード
+    // スポットノード
     nintendo_area: { x: 530,  y: 1120 },
     mario_kart:    { x: 468,  y: 1194 },
     dk_country:    { x: 610,  y: 1250 },
@@ -276,6 +308,43 @@
   };
 
   const EDGES = [
+    // 園内通路接続
+    ["entrance", "path_1"],
+    ["path_1", "path_2"],
+    ["path_2", "path_3"],
+    ["path_3", "path_4"],
+    ["path_4", "path_5"],
+    ["path_5", "path_6"],
+    ["path_6", "path_7"],
+    ["path_7", "path_8"],
+    ["path_8", "path_9"],
+    ["path_9", "path_10"],
+    ["path_10", "conan_4d"],
+    ["path_9", "path_11"],
+    ["path_11", "path_12"],
+    ["path_12", "path_13"],
+    ["path_13", "path_14"],
+    ["path_14", "path_15"],
+    ["path_15", "path_16"],
+    ["path_16", "path_17"],
+    ["path_17", "path_18"],
+    ["path_18", "path_19"],
+    ["path_19", "waterworld"],
+    ["path_18", "path_20"],
+    ["path_20", "path_21"],
+    ["path_21", "nintendo_area"],
+    ["path_12", "path_22"],
+    ["path_22", "path_23"],
+    ["path_23", "path_24"],
+    ["path_24", "path_25"],
+    ["path_25", "path_26"],
+    ["path_26", "path_27"],
+    ["path_27", "path_28"],
+    ["path_28", "path_29"],
+    ["path_29", "path_30"],
+    ["path_30", "toilet_hp_1"],
+
+    // 駐車場〜駅〜入場口
     ["parking", "park_rd_1"],
     ["park_rd_1", "park_rd_2"],
     ["park_rd_2", "park_rd_3"],
@@ -298,30 +367,24 @@
     ["train_path_3", "train_path_4"],
     ["train_path_4", "station"],
 
-    // 園内ルート接続
-    ["entrance", "curious_george"],
-    ["curious_george", "conan_4d"],
+    // スポット周辺接続
+    ["path_3", "curious_george"],
     ["curious_george", "jaws"],
     ["jaws", "jurassic_ride"],
     ["jurassic_ride", "flying_dino"],
     ["flying_dino", "toilet_dino"],
     ["toilet_dino", "minion_evil"],
     ["minion_evil", "minion_ride"],
-    ["minion_evil", "conan_4d"],
     ["jaws", "toilet_ww"],
-    ["toilet_ww", "waterworld"],
-    ["waterworld", "nintendo_area"],
     ["nintendo_area", "toilet_nint"],
     ["nintendo_area", "mario_kart"],
     ["mario_kart", "dk_country"],
     ["dk_country", "dk_mine_cart"],
-    ["dk_country", "toilet_hp_2"],
-    ["toilet_hp_2", "hp_forbidden"],
-    ["hp_forbidden", "toilet_hp_1"],
-    ["toilet_hp_2", "snoopy_fly"],
+    ["path_27", "toilet_hp_2"],
+    ["path_28", "hp_forbidden"],
+    ["path_6", "snoopy_fly"],
     ["snoopy_fly", "flying_snoopy"],
-    ["snoopy_fly", "toilet_snoopy"],
-    ["toilet_snoopy", "entrance"]
+    ["path_4", "toilet_snoopy"]
   ];
 
   function pxDist(a, b) {
