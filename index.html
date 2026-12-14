@@ -2,13 +2,13 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>USJ 最速攻略マップ（航空写真ベース）</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #0f172a;
-      --panel: rgba(15, 23, 42, 0.96);
+      --panel: rgba(15, 23, 42, 0.97);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -16,11 +16,20 @@
       --green: #22c55e;
       --amber: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      position: fixed;
+      inset: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
       background: var(--bg);
       color: var(--text);
+    }
+    .app-shell {
+      width: 100%;
       height: 100dvh;
       display: flex;
       flex-direction: column;
@@ -28,7 +37,7 @@
     }
     header {
       background: var(--panel);
-      padding: 7px 10px;
+      padding: 6px 10px;
       border-bottom: 1px solid #334155;
       z-index: 1000;
       flex-shrink: 0;
@@ -37,43 +46,81 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 5px;
       gap: 6px;
       flex-wrap: wrap;
     }
-    .title { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-    .badge { background: #0284c7; color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 999px; }
-    .btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
+    .title { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .badge { background: #0284c7; color: #fff; font-size: 9.5px; padding: 2px 6px; border-radius: 999px; }
+    .btn-group { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
     .btn-action {
       background: #0284c7; color: #fff; border: none; border-radius: 6px;
       padding: 4px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer;
     }
+    .btn-sync { background: #0d9488; }
     .btn-pick { background: #475569; }
     .btn-pick.active { background: var(--amber); color: #0f172a; }
 
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+      gap: 6px;
+    }
+
     .coord-bar {
       display: none; background: #1e293b; border: 1px solid var(--amber);
-      border-radius: 6px; padding: 5px 8px; margin-bottom: 5px; font-size: 11px;
+      border-radius: 6px; padding: 5px 8px; margin-top: 5px; font-size: 11px;
       align-items: center; justify-content: space-between; gap: 8px;
     }
     .coord-bar.show { display: flex; }
     .coord-text { font-family: ui-monospace, monospace; color: #fde68a; overflow-x: auto; white-space: nowrap; }
     .btn-mini { background: var(--amber); color: #0f172a; border: none; border-radius: 4px; padding: 3px 8px; font-size: 10px; font-weight: 800; cursor: pointer; }
 
-    #map { width: 100%; background: #1e293b; transition: flex-basis 0.25s ease; }
+    .main-area {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #map {
+      width: 100%;
+      background: #1e293b;
+      touch-action: none;
+      min-height: 0;
+    }
     #map.picking-mode { cursor: crosshair; }
 
     .bottom-sheet {
-      background: var(--panel); border-top: 1px solid #334155;
-      padding: 8px 10px 12px; overflow-y: auto; z-index: 1000;
-      transition: flex-basis 0.25s ease, max-height 0.25s ease;
+      background: var(--panel);
+      border-top: 1px solid #334155;
+      padding: 8px 10px 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      z-index: 1000;
+      min-height: 0;
     }
-    body.layout-balanced #map { flex: 1 1 55%; min-height: 160px; }
-    body.layout-balanced .bottom-sheet { flex: 0 0 43%; max-height: 46dvh; }
-    body.layout-map #map { flex: 1 1 78%; min-height: 220px; }
-    body.layout-map .bottom-sheet { flex: 0 0 22%; max-height: 26dvh; }
-    body.layout-list #map { flex: 0 0 24%; min-height: 110px; }
-    body.layout-list .bottom-sheet { flex: 1 1 72%; max-height: 74dvh; }
+
+    /* 表示モード切替（マップ全画面 / リスト全画面 / 分割） */
+    body.view-split #map { flex: 1 1 58%; }
+    body.view-split .bottom-sheet { flex: 1 1 42%; }
+
+    body.view-map #map { flex: 1 1 100%; }
+    body.view-map .bottom-sheet { display: none; }
+
+    body.view-list #map { display: none; }
+    body.view-list .bottom-sheet { flex: 1 1 100%; }
+
+    /* 横画面時はマップを広く確保 */
+    @media (orientation: landscape) {
+      body.view-split #map { flex: 1 1 64%; }
+      body.view-split .bottom-sheet { flex: 1 1 36%; }
+    }
 
     .summary-bar {
       display: flex; justify-content: space-between; align-items: center;
@@ -81,29 +128,45 @@
       border-bottom: 1px solid #334155; gap: 6px; flex-wrap: wrap;
     }
     .summary-stats strong { color: var(--accent); font-size: 13px; }
-    .ratio-switch { display: flex; gap: 3px; background: #1e293b; padding: 2px; border-radius: 6px; }
-    .ratio-btn { background: transparent; color: #cbd5e1; border: none; border-radius: 4px; padding: 2px 6px; font-size: 10px; font-weight: 700; cursor: pointer; }
-    .ratio-btn.active { background: var(--accent); color: #0f172a; }
+    .view-switch { display: flex; gap: 3px; background: #1e293b; padding: 2px; border-radius: 6px; }
+    .view-btn { background: transparent; color: #cbd5e1; border: none; border-radius: 4px; padding: 3px 7px; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .view-btn.active { background: var(--accent); color: #0f172a; }
+
+    /* マップ全画面時に浮かせるクイック切替バー */
+    .floating-view-bar {
+      display: none;
+      position: fixed;
+      right: 10px;
+      bottom: 16px;
+      z-index: 1200;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    body.view-map .floating-view-bar { display: flex; }
 
     .controls-sub { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-    .select-ctrl { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 5px; padding: 2.5px 6px; font-size: 10.5px; }
-    .mode-btn { background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 5px; padding: 2.5px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .select-ctrl { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 5px; padding: 3px 6px; font-size: 10.5px; }
+    .mode-btn { background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 5px; padding: 3px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
     .mode-btn.manual { background: var(--amber); color: #0f172a; border-color: var(--amber); }
 
     .spot-pin { transform: translate(-50%, -50%); cursor: pointer; }
     .pin-card {
-      position: relative; background: rgba(15, 23, 42, 0.94); color: #fff;
-      border: 1.5px solid #64748b; border-radius: 8px; padding: 2.5px 6px;
-      font-size: 9px; white-space: nowrap; text-align: center;
+      position: relative; background: rgba(15, 23, 42, 0.92); color: #fff;
+      border: 1.5px solid #64748b; border-radius: 7px; padding: 2px 5px;
+      font-size: 8.5px; white-space: nowrap; text-align: center; line-height: 1.25;
     }
-    .spot-pin.is-poi .pin-card { border-style: dashed; border-color: #94a3b8; background: rgba(30, 41, 59, 0.92); }
-    .spot-pin.is-target .pin-card { border: 2px solid var(--route); border-style: solid; background: #1e1b4b; }
+    .spot-pin.is-poi .pin-card { border-style: dashed; border-color: #94a3b8; background: rgba(30, 41, 59, 0.88); font-size: 8px; }
+    .spot-pin.is-target .pin-card { border: 2px solid var(--route); border-style: solid; background: #1e1b4b; z-index: 2; }
     .route-num {
-      position: absolute; top: -9px; left: -9px; width: 18px; height: 18px;
-      background: var(--route); color: #fff; font-weight: 800; font-size: 10px;
-      border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #fff;
+      position: absolute; top: -8px; left: -8px; width: 16px; height: 16px;
+      background: var(--route); color: #fff; font-weight: 800; font-size: 9.5px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff;
     }
-    .wait-badge { display: inline-block; margin-top: 2px; padding: 1px 5px; border-radius: 4px; font-weight: 700; font-size: 8.5px; background: #0284c7; color: #fff; }
+    .wait-badge { display: inline-block; margin-top: 1.5px; padding: 1px 4px; border-radius: 4px; font-weight: 700; font-size: 8px; background: #0284c7; color: #fff; }
 
     .route-list { display: flex; flex-direction: column; gap: 5px; }
     .route-item {
@@ -111,17 +174,64 @@
       background: #1e293b; padding: 6px 8px; border-radius: 6px;
       font-size: 11.5px; border-left: 3px solid var(--route); gap: 6px;
     }
-    .route-item-left { display: flex; align-items: center; gap: 8px; }
+    .route-item-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .step-circle {
       width: 20px; height: 20px; border-radius: 50%; background: var(--route);
       color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .item-actions { display: flex; gap: 4px; }
+    .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
     .btn-mini-ctrl { background: #334155; color: #fff; border: none; border-radius: 4px; padding: 3px 6px; font-size: 10.5px; cursor: pointer; }
     .btn-done { background: #334155; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; font-size: 10.5px; cursor: pointer; }
     .btn-done:hover { background: var(--green); color: #052e16; }
 
-    .picker-box { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #334155; }
+    /* 待ち時間クイック更新パネル */
+    .wait-editor {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #334155;
+    }
+    .wait-editor-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .wait-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 5px;
+    }
+    .wait-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 10px;
+      gap: 4px;
+    }
+    .wait-row-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .wait-input {
+      width: 48px;
+      background: #1e293b;
+      color: #fde68a;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-size: 10.5px;
+      text-align: right;
+    }
+
+    .picker-box { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #334155; }
     .picker-title { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
     .picker-chips { display: flex; flex-wrap: wrap; gap: 5px; }
     .pick-chip { background: #0f172a; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 3px 7px; font-size: 10px; cursor: pointer; }
@@ -129,61 +239,84 @@
     .credit-note { font-size: 10px; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
-<body class="layout-balanced">
+<body class="view-split">
 
-<header>
-  <div class="top-row">
-    <div class="title">
-      <span>USJ 最速攻略マップ</span>
-      <span class="badge">航空写真ベース</span>
+<div class="app-shell">
+  <header>
+    <div class="top-row">
+      <div class="title">
+        <span>USJ 最速攻略マップ</span>
+        <span class="badge">航空写真ベース</span>
+      </div>
+      <div class="btn-group">
+        <button class="btn-action btn-sync" onclick="syncWaitTimes(true)">🔄 待ち時間更新</button>
+        <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
+        <button class="btn-action" onclick="copySpotsJson()">JSON出力</button>
+      </div>
     </div>
-    <div class="btn-group">
-      <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
-      <button class="btn-action" onclick="copySpotsJson()">JSON出力</button>
+    <div class="status-line">
+      <span id="waitSyncStatus">待ち時間: 初期値（読込待機中）</span>
+      <span>1,000人同時利用OK（静的配信＋端末計算）</span>
+    </div>
+    <div class="coord-bar" id="coordBar">
+      <span class="coord-text" id="coordOutput">画像をクリックすると x, y 座標が表示されます</span>
+      <button class="btn-mini" onclick="copyCoord()">コピー</button>
+    </div>
+  </header>
+
+  <div class="main-area">
+    <div id="map"></div>
+
+    <div class="bottom-sheet">
+      <div class="summary-bar">
+        <div class="summary-stats">
+          攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0分</strong>
+        </div>
+        <div class="view-switch">
+          <button class="view-btn" id="btnViewMap" onclick="setViewMode('map')">🗺 マップ</button>
+          <button class="view-btn active" id="btnViewSplit" onclick="setViewMode('split')">◫ 分割</button>
+          <button class="view-btn" id="btnViewList" onclick="setViewMode('list')">📋 リスト</button>
+        </div>
+      </div>
+
+      <div class="controls-sub">
+        <button class="mode-btn" id="btnRouteMode" onclick="toggleRouteMode()">⚡ 最速自動順</button>
+        <select class="select-ctrl" id="startPreset" onchange="changeStartPreset(this.value)">
+          <option value="entrance">出発: 園内入場口</option>
+          <option value="parking">出発: 駐車場</option>
+          <option value="station">出発: ユニバーサルシティ駅</option>
+        </select>
+        <select class="select-ctrl" id="walkBufferSelect" onchange="changeWalkBuffer(this.value)">
+          <option value="0">徒歩余裕: ＋0分</option>
+          <option value="2" selected>徒歩余裕: ＋2分</option>
+          <option value="5">徒歩余裕: ＋5分</option>
+        </select>
+      </div>
+
+      <div class="route-list" id="routeList"></div>
+
+      <div class="wait-editor">
+        <div class="wait-editor-head">
+          <span>⏱ 待ち時間クイック編集（分・自動保存）：</span>
+          <button class="btn-mini" onclick="resetLocalWaits()">初期値に戻す</button>
+        </div>
+        <div class="wait-grid" id="waitGrid"></div>
+      </div>
+
+      <div class="picker-box">
+        <div class="picker-title">行きたい場所・施設を選択（タップで追加・解除）：</div>
+        <div class="picker-chips" id="pickerChips"></div>
+      </div>
+
+      <div class="credit-note">出典：国土地理院</div>
     </div>
   </div>
-  <div class="coord-bar" id="coordBar">
-    <span class="coord-text" id="coordOutput">画像をクリックすると x, y 座標が表示されます</span>
-    <button class="btn-mini" onclick="copyCoord()">コピー</button>
-  </div>
-</header>
+</div>
 
-<div id="map"></div>
-
-<div class="bottom-sheet">
-  <div class="summary-bar">
-    <div class="summary-stats">
-      攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0分</strong>
-    </div>
-    <div class="ratio-switch">
-      <button class="ratio-btn active" id="ratioBalanced" onclick="setLayoutRatio('balanced', this)">標準</button>
-      <button class="ratio-btn" id="ratioMap" onclick="setLayoutRatio('map', this)">地図広め</button>
-      <button class="ratio-btn" id="ratioList" onclick="setLayoutRatio('list', this)">リスト広め</button>
-    </div>
-  </div>
-
-  <div class="controls-sub">
-    <button class="mode-btn" id="btnRouteMode" onclick="toggleRouteMode()">⚡ 最速自動順</button>
-    <select class="select-ctrl" id="startPreset" onchange="changeStartPreset(this.value)">
-      <option value="entrance">出発: 園内入場口</option>
-      <option value="parking">出発: 駐車場</option>
-      <option value="station">出発: ユニバーサルシティ駅</option>
-    </select>
-    <select class="select-ctrl" id="walkBufferSelect" onchange="changeWalkBuffer(this.value)">
-      <option value="0">徒歩余裕: ＋0分</option>
-      <option value="2" selected>徒歩余裕: ＋2分</option>
-      <option value="5">徒歩余裕: ＋5分</option>
-    </select>
-  </div>
-
-  <div class="route-list" id="routeList"></div>
-
-  <div class="picker-box">
-    <div class="picker-title">行きたい場所・施設を選択（タップで追加・解除）：</div>
-    <div class="picker-chips" id="pickerChips"></div>
-  </div>
-
-  <div class="credit-note">出典：国土地理院</div>
+<div class="floating-view-bar">
+  <button class="view-btn active" onclick="setViewMode('map')">🗺 マップ</button>
+  <button class="view-btn" onclick="setViewMode('split')">◫ 分割</button>
+  <button class="view-btn" onclick="setViewMode('list')">📋 リスト</button>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -191,28 +324,32 @@
   let IMG_W = 1920;
   let IMG_H = 1440;
   const ESTIMATED_WIDTH_METERS = 1500;
+  const WAIT_STORAGE_KEY = "usj_custom_waits_v1";
 
   const map = L.map("map", {
     crs: L.CRS.Simple,
-    minZoom: -2.5,
-    maxZoom: 2.5,
-    zoomSnap: 0.25
+    minZoom: -2.2,
+    maxZoom: 2.8,
+    zoomSnap: 0.25,
+    bounceAtZoomLimits: false
   });
 
   const IMAGE_URL = "./usj-base.jpg";
+  let initialBounds = [[0, 0], [IMG_H, IMG_W]];
+
   const imgProbe = new Image();
   imgProbe.onload = () => {
     IMG_W = imgProbe.naturalWidth || IMG_W;
     IMG_H = imgProbe.naturalHeight || IMG_H;
-    const bounds = [[0, 0], [IMG_H, IMG_W]];
-    L.imageOverlay(IMAGE_URL, bounds).addTo(map);
-    map.fitBounds(bounds);
+    initialBounds = [[0, 0], [IMG_H, IMG_W]];
+    L.imageOverlay(IMAGE_URL, initialBounds).addTo(map);
+    map.fitBounds(initialBounds);
     render();
   };
   imgProbe.onerror = () => {
-    const bounds = [[0, 0], [IMG_H, IMG_W]];
-    L.rectangle(bounds, { color: "#38bdf8", weight: 2, fillOpacity: 0.12 }).addTo(map);
-    map.fitBounds(bounds);
+    initialBounds = [[0, 0], [IMG_H, IMG_W]];
+    L.rectangle(initialBounds, { color: "#38bdf8", weight: 2, fillOpacity: 0.12 }).addTo(map);
+    map.fitBounds(initialBounds);
     render();
   };
   imgProbe.src = IMAGE_URL;
@@ -228,7 +365,6 @@
   };
 
   const NODES = {
-    // 園内通路座標（30点）
     path_1:  { x: 1268, y: 967 },
     path_2:  { x: 1263, y: 912 },
     path_3:  { x: 1250, y: 848 },
@@ -260,7 +396,6 @@
     path_29: { x: 774,  y: 1217 },
     path_30: { x: 826,  y: 1280 },
 
-    // 駐車場〜駅〜入場口
     parking:       { x: 288,  y: 1153 },
     park_rd_1:     { x: 398,  y: 1344 },
     park_rd_2:     { x: 732,  y: 1456 },
@@ -283,7 +418,6 @@
     train_path_4:  { x: 1696, y: 1185 },
     station:       { x: 1800, y: 1116 },
 
-    // スポットノード
     nintendo_area: { x: 530,  y: 1120 },
     mario_kart:    { x: 468,  y: 1194 },
     dk_country:    { x: 610,  y: 1250 },
@@ -308,84 +442,67 @@
   };
 
   const EDGES = [
-    // 園内通路接続
-    ["entrance", "path_1"],
-    ["path_1", "path_2"],
-    ["path_2", "path_3"],
-    ["path_3", "path_4"],
-    ["path_4", "path_5"],
-    ["path_5", "path_6"],
-    ["path_6", "path_7"],
-    ["path_7", "path_8"],
-    ["path_8", "path_9"],
-    ["path_9", "path_10"],
-    ["path_10", "conan_4d"],
-    ["path_9", "path_11"],
-    ["path_11", "path_12"],
-    ["path_12", "path_13"],
-    ["path_13", "path_14"],
-    ["path_14", "path_15"],
-    ["path_15", "path_16"],
-    ["path_16", "path_17"],
-    ["path_17", "path_18"],
-    ["path_18", "path_19"],
-    ["path_19", "waterworld"],
-    ["path_18", "path_20"],
-    ["path_20", "path_21"],
-    ["path_21", "nintendo_area"],
-    ["path_12", "path_22"],
-    ["path_22", "path_23"],
-    ["path_23", "path_24"],
-    ["path_24", "path_25"],
-    ["path_25", "path_26"],
-    ["path_26", "path_27"],
-    ["path_27", "path_28"],
-    ["path_28", "path_29"],
-    ["path_29", "path_30"],
-    ["path_30", "toilet_hp_1"],
+    ["entrance", "path_1"], ["path_1", "path_2"], ["path_2", "path_3"], ["path_3", "path_4"],
+    ["path_4", "path_5"], ["path_5", "path_6"], ["path_6", "path_7"], ["path_7", "path_8"],
+    ["path_8", "path_9"], ["path_9", "path_10"], ["path_10", "conan_4d"],
+    ["path_9", "path_11"], ["path_11", "path_12"], ["path_12", "path_13"], ["path_13", "path_14"],
+    ["path_14", "path_15"], ["path_15", "path_16"], ["path_16", "path_17"], ["path_17", "path_18"],
+    ["path_18", "path_19"], ["path_19", "waterworld"], ["path_18", "path_20"], ["path_20", "path_21"],
+    ["path_21", "nintendo_area"], ["path_12", "path_22"], ["path_22", "path_23"], ["path_23", "path_24"],
+    ["path_24", "path_25"], ["path_25", "path_26"], ["path_26", "path_27"], ["path_27", "path_28"],
+    ["path_28", "path_29"], ["path_29", "path_30"], ["path_30", "toilet_hp_1"],
 
-    // 駐車場〜駅〜入場口
-    ["parking", "park_rd_1"],
-    ["park_rd_1", "park_rd_2"],
-    ["park_rd_2", "park_rd_3"],
-    ["park_rd_3", "park_rd_4"],
-    ["park_rd_4", "park_rd_5"],
-    ["park_rd_5", "park_rd_6"],
-    ["park_rd_6", "park_rd_7"],
-    ["park_rd_7", "bus_taxi"],
-    ["bus_taxi", "park_rd_8"],
-    ["park_rd_8", "park_rd_9"],
-    ["park_rd_9", "park_rd_10"],
-    ["park_rd_10", "symbol_gate"],
-    ["symbol_gate", "ticket_1"],
-    ["ticket_1", "ticket_2"],
-    ["ticket_1", "entrance"],
-    ["ticket_2", "entrance"],
-    ["ticket_2", "train_path_1"],
-    ["train_path_1", "train_path_2"],
-    ["train_path_2", "train_path_3"],
-    ["train_path_3", "train_path_4"],
-    ["train_path_4", "station"],
+    ["parking", "park_rd_1"], ["park_rd_1", "park_rd_2"], ["park_rd_2", "park_rd_3"],
+    ["park_rd_3", "park_rd_4"], ["park_rd_4", "park_rd_5"], ["park_rd_5", "park_rd_6"],
+    ["park_rd_6", "park_rd_7"], ["park_rd_7", "bus_taxi"], ["bus_taxi", "park_rd_8"],
+    ["park_rd_8", "park_rd_9"], ["park_rd_9", "park_rd_10"], ["park_rd_10", "symbol_gate"],
+    ["symbol_gate", "ticket_1"], ["ticket_1", "ticket_2"], ["ticket_1", "entrance"],
+    ["ticket_2", "entrance"], ["ticket_2", "train_path_1"], ["train_path_1", "train_path_2"],
+    ["train_path_2", "train_path_3"], ["train_path_3", "train_path_4"], ["train_path_4", "station"],
 
-    // スポット周辺接続
-    ["path_3", "curious_george"],
-    ["curious_george", "jaws"],
-    ["jaws", "jurassic_ride"],
-    ["jurassic_ride", "flying_dino"],
-    ["flying_dino", "toilet_dino"],
-    ["toilet_dino", "minion_evil"],
-    ["minion_evil", "minion_ride"],
-    ["jaws", "toilet_ww"],
-    ["nintendo_area", "toilet_nint"],
-    ["nintendo_area", "mario_kart"],
-    ["mario_kart", "dk_country"],
-    ["dk_country", "dk_mine_cart"],
-    ["path_27", "toilet_hp_2"],
-    ["path_28", "hp_forbidden"],
-    ["path_6", "snoopy_fly"],
-    ["snoopy_fly", "flying_snoopy"],
-    ["path_4", "toilet_snoopy"]
+    ["path_3", "curious_george"], ["curious_george", "jaws"], ["jaws", "jurassic_ride"],
+    ["jurassic_ride", "flying_dino"], ["flying_dino", "toilet_dino"], ["toilet_dino", "minion_evil"],
+    ["minion_evil", "minion_ride"], ["jaws", "toilet_ww"], ["nintendo_area", "toilet_nint"],
+    ["nintendo_area", "mario_kart"], ["mario_kart", "dk_country"], ["dk_country", "dk_mine_cart"],
+    ["path_27", "toilet_hp_2"], ["path_28", "hp_forbidden"], ["path_6", "snoopy_fly"],
+    ["snoopy_fly", "flying_snoopy"], ["path_4", "toilet_snoopy"]
   ];
+
+  let SPOTS = [
+    { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride" },
+    { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride" },
+    { id: "hp_forbidden", name: "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー", x: 766, y: 1261, wait: 60, duration: 5, kind: "ride" },
+    { id: "snoopy_fly",   name: "スヌーピーのフライング・エース・アドベンチャー", x: 836, y: 968, wait: 30, duration: 3, kind: "ride" },
+    { id: "flying_snoopy",name: "フライング・スヌーピー", x: 884, y: 909, wait: 25, duration: 2, kind: "ride" },
+    { id: "waterworld",   name: "ウォーターワールド", x: 479, y: 902, wait: 30, duration: 20, kind: "ride" },
+    { id: "jaws",         name: "ジョーズ", x: 776, y: 808, wait: 35, duration: 7, kind: "ride" },
+    { id: "jurassic_ride",name: "ジュラシック・パーク・ザ・ライド", x: 596, y: 476, wait: 45, duration: 7, kind: "ride" },
+    { id: "flying_dino",  name: "ザ・フライング・ダイナソー", x: 615, y: 447, wait: 65, duration: 3, kind: "ride" },
+    { id: "minion_evil",  name: "ミニオン・ハチャメチャ・ミッション ～大悪党への道～", x: 883, y: 386, wait: 40, duration: 5, kind: "ride" },
+    { id: "minion_ride",  name: "ミニオン・ハチャメチャ・ライド", x: 851, y: 220, wait: 50, duration: 5, kind: "ride" },
+    { id: "conan_4d",     name: "名探偵コナン 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride" },
+    { id: "curious_george",name: "おさるのジョージ", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride" },
+
+    { id: "dk_country",   name: "ドンキーコング・カントリー", x: 610, y: 1250, wait: 0, duration: 0, kind: "poi" },
+    { id: "nintendo_area",name: "スーパー・ニンテンドー・ワールド", x: 530, y: 1120, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_snoopy",name: "トイレ（スヌーピー付近）", x: 984, y: 976, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_ww",    name: "トイレ（ウォーターワールド付近）", x: 531, y: 896, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_dino",  name: "トイレ（ダイナソー付近）", x: 665, y: 334, wait: 0, duration: 0, kind: "poi" }
+  ];
+
+  const DEFAULT_WAITS = Object.fromEntries(SPOTS.map(s => [s.id, s.wait]));
+
+  let selectedIds = ["dk_mine_cart", "mario_kart", "hp_forbidden", "jaws"];
+  let currentPos = { ...START_PRESETS.entrance };
+  let extraWalkBufferMin = 2;
+  let isManualOrder = false;
+  let pickMode = false;
+  let lastCoordText = "";
+  const layer = L.layerGroup().addTo(map);
+  let polyLine = null;
 
   function pxDist(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -437,40 +554,6 @@
     };
   }
 
-  let SPOTS = [
-    { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride" },
-    { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride" },
-    { id: "hp_forbidden", name: "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー", x: 766, y: 1261, wait: 60, duration: 5, kind: "ride" },
-    { id: "snoopy_fly",   name: "スヌーピーのフライング・エース・アドベンチャー", x: 836, y: 968, wait: 30, duration: 3, kind: "ride" },
-    { id: "flying_snoopy",name: "フライング・スヌーピー", x: 884, y: 909, wait: 25, duration: 2, kind: "ride" },
-    { id: "waterworld",   name: "ウォーターワールド", x: 479, y: 902, wait: 30, duration: 20, kind: "ride" },
-    { id: "jaws",         name: "ジョーズ", x: 776, y: 808, wait: 35, duration: 7, kind: "ride" },
-    { id: "jurassic_ride",name: "ジュラシック・パーク・ザ・ライド", x: 596, y: 476, wait: 45, duration: 7, kind: "ride" },
-    { id: "flying_dino",  name: "ザ・フライング・ダイナソー", x: 615, y: 447, wait: 65, duration: 3, kind: "ride" },
-    { id: "minion_evil",  name: "ミニオン・ハチャメチャ・ミッション ～大悪党への道～", x: 883, y: 386, wait: 40, duration: 5, kind: "ride" },
-    { id: "minion_ride",  name: "ミニオン・ハチャメチャ・ライド", x: 851, y: 220, wait: 50, duration: 5, kind: "ride" },
-    { id: "conan_4d",     name: "名探偵コナン 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride" },
-    { id: "curious_george",name: "おさるのジョージ", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride" },
-
-    { id: "dk_country",   name: "ドンキーコング・カントリー", x: 610, y: 1250, wait: 0, duration: 0, kind: "poi" },
-    { id: "nintendo_area",name: "スーパー・ニンテンドー・ワールド", x: 530, y: 1120, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_snoopy",name: "トイレ（スヌーピー付近）", x: 984, y: 976, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_ww",    name: "トイレ（ウォーターワールド付近）", x: 531, y: 896, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_dino",  name: "トイレ（ダイナソー付近）", x: 665, y: 334, wait: 0, duration: 0, kind: "poi" }
-  ];
-
-  let selectedIds = ["dk_mine_cart", "mario_kart", "hp_forbidden", "jaws"];
-  let currentPos = { ...START_PRESETS.entrance };
-  let extraWalkBufferMin = 2;
-  let isManualOrder = false;
-  let pickMode = false;
-  let lastCoordText = "";
-  const layer = L.layerGroup().addTo(map);
-  let polyLine = null;
-
   function formatHoursMinutes(m) {
     if (m < 60) return `${m}分`;
     const h = Math.floor(m / 60), rem = m % 60;
@@ -503,6 +586,103 @@
       pos = { x: next.x, y: next.y };
     }
     return out;
+  }
+
+  function saveLocalWaits() {
+    const mapObj = {};
+    SPOTS.filter(s => s.kind === "ride").forEach(s => { mapObj[s.id] = s.wait; });
+    try { localStorage.setItem(WAIT_STORAGE_KEY, JSON.stringify(mapObj)); } catch (_) {}
+  }
+
+  function loadLocalWaits() {
+    try {
+      const raw = localStorage.getItem(WAIT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      SPOTS = SPOTS.map(s => (typeof parsed[s.id] === "number" ? { ...s, wait: parsed[s.id] } : s));
+    } catch (_) {}
+  }
+
+  function resetLocalWaits() {
+    try { localStorage.removeItem(WAIT_STORAGE_KEY); } catch (_) {}
+    SPOTS = SPOTS.map(s => (s.kind === "ride" ? { ...s, wait: DEFAULT_WAITS[s.id] ?? s.wait } : s));
+    document.getElementById("waitSyncStatus").textContent = "待ち時間: 初期値に戻しました";
+    render();
+  }
+
+  function applyWaitPayload(data, sourceLabel) {
+    let updatedCount = 0;
+    if (Array.isArray(data)) {
+      data.forEach(item => {
+        const target = SPOTS.find(s => s.id === item.id || s.name === item.name);
+        if (target && typeof item.wait === "number") {
+          target.wait = Math.max(0, Math.round(item.wait));
+          updatedCount++;
+        }
+      });
+    } else if (data && typeof data === "object") {
+      const entries = data.waits && typeof data.waits === "object" ? data.waits : data;
+      Object.entries(entries).forEach(([k, v]) => {
+        const target = SPOTS.find(s => s.id === k || s.name === k);
+        const val = typeof v === "object" && v !== null ? v.wait : v;
+        if (target && typeof val === "number") {
+          target.wait = Math.max(0, Math.round(val));
+          updatedCount++;
+        }
+      });
+    }
+    if (updatedCount > 0) {
+      saveLocalWaits();
+      const nowStr = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("waitSyncStatus").textContent = `待ち時間: ${sourceLabel}で${updatedCount}件更新（${nowStr}）`;
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  async function syncWaitTimes(showAlert = false) {
+    const candidates = ["./wait-times.json", "./waits.json"];
+    for (const url of candidates) {
+      try {
+        const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) continue;
+        const json = await res.json();
+        if (applyWaitPayload(json, url.replace("./", ""))) {
+          if (showAlert) alert("最新の待ち時間データを反映しました！");
+          return;
+        }
+      } catch (_) {}
+    }
+    if (showAlert) {
+      alert("外部JSONは未更新か見つかりませんでした。下の「待ち時間クイック編集」から直接入力して保存できます。");
+    }
+  }
+
+  function updateSingleWait(id, val) {
+    const num = Math.max(0, Math.min(300, Number(val) || 0));
+    const s = SPOTS.find(x => x.id === id);
+    if (!s) return;
+    s.wait = num;
+    saveLocalWaits();
+    document.getElementById("waitSyncStatus").textContent = `待ち時間: 手動更新済み（${s.name}: ${num}分）`;
+    render();
+  }
+
+  function renderWaitEditor() {
+    const grid = document.getElementById("waitGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    SPOTS.filter(s => s.kind === "ride").forEach(s => {
+      const row = document.createElement("div");
+      row.className = "wait-row";
+      row.innerHTML = `
+        <span class="wait-row-name" title="${s.name}">${s.name}</span>
+        <input class="wait-input" type="number" min="0" max="300" value="${s.wait}" onchange="updateSingleWait('${s.id}', this.value)" />
+        <span>分</span>
+      `;
+      grid.appendChild(row);
+    });
   }
 
   function render() {
@@ -550,8 +730,8 @@
       div.innerHTML = `
         <div class="route-item-left">
           <div class="step-circle">${idx + 1}</div>
-          <div>
-            <div style="font-weight:700;">${item.name}</div>
+          <div style="min-width:0;">
+            <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.name}</div>
             <div style="font-size:10px;color:var(--muted);">${detailText}</div>
           </div>
         </div>
@@ -576,6 +756,8 @@
       b.onclick = () => toggleSpot(s.id);
       chipsEl.appendChild(b);
     });
+
+    renderWaitEditor();
   }
 
   function toggleSpot(id) {
@@ -614,12 +796,18 @@
     extraWalkBufferMin = Number(v) || 0;
     render();
   }
-  function setLayoutRatio(mode, btn) {
-    document.body.classList.remove("layout-balanced", "layout-map", "layout-list");
-    document.body.classList.add(`layout-${mode}`);
-    ["ratioBalanced", "ratioMap", "ratioList"].forEach(id => document.getElementById(id)?.classList.remove("active"));
-    btn?.classList.add("active");
-    setTimeout(() => map.invalidateSize(), 260);
+  function setViewMode(mode) {
+    document.body.classList.remove("view-map", "view-split", "view-list");
+    document.body.classList.add(`view-${mode}`);
+    document.getElementById("btnViewMap")?.classList.toggle("active", mode === "map");
+    document.getElementById("btnViewSplit")?.classList.toggle("active", mode === "split");
+    document.getElementById("btnViewList")?.classList.toggle("active", mode === "list");
+
+    if (mode !== "list") {
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 120);
+    }
   }
   function togglePickMode() {
     pickMode = !pickMode;
@@ -641,7 +829,9 @@
     alert("SPOTSをコピーしました！");
   }
 
+  loadLocalWaits();
   render();
+  syncWaitTimes(false);
 </script>
 </body>
 </html>
