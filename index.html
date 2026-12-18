@@ -56,6 +56,7 @@
       background: #0284c7; color: #fff; border: none; border-radius: 6px;
       padding: 4px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer;
     }
+    .btn-lang { background: #7c3aed; }
     .btn-sync { background: #0d9488; }
     .btn-pick { background: #475569; }
     .btn-pick.active { background: var(--amber); color: #0f172a; }
@@ -106,17 +107,13 @@
       min-height: 0;
     }
 
-    /* 表示モード切替（マップ全画面 / リスト全画面 / 分割） */
     body.view-split #map { flex: 1 1 58%; }
     body.view-split .bottom-sheet { flex: 1 1 42%; }
-
     body.view-map #map { flex: 1 1 100%; }
     body.view-map .bottom-sheet { display: none; }
-
     body.view-list #map { display: none; }
     body.view-list .bottom-sheet { flex: 1 1 100%; }
 
-    /* 横画面時はマップを広く確保 */
     @media (orientation: landscape) {
       body.view-split #map { flex: 1 1 64%; }
       body.view-split .bottom-sheet { flex: 1 1 36%; }
@@ -132,7 +129,6 @@
     .view-btn { background: transparent; color: #cbd5e1; border: none; border-radius: 4px; padding: 3px 7px; font-size: 10px; font-weight: 700; cursor: pointer; }
     .view-btn.active { background: var(--accent); color: #0f172a; }
 
-    /* マップ全画面時に浮かせるクイック切替バー */
     .floating-view-bar {
       display: none;
       position: fixed;
@@ -184,7 +180,6 @@
     .btn-done { background: #334155; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; font-size: 10.5px; cursor: pointer; }
     .btn-done:hover { background: var(--green); color: #052e16; }
 
-    /* 待ち時間クイック更新パネル */
     .wait-editor {
       margin-top: 10px;
       padding-top: 8px;
@@ -245,22 +240,23 @@
   <header>
     <div class="top-row">
       <div class="title">
-        <span>USJ 最速攻略マップ</span>
-        <span class="badge">航空写真ベース</span>
+        <span id="uiTitle">USJ 最速攻略マップ</span>
+        <span class="badge" id="uiBadge">航空写真ベース</span>
       </div>
       <div class="btn-group">
-        <button class="btn-action btn-sync" onclick="syncWaitTimes(true)">🔄 待ち時間更新</button>
+        <button class="btn-action btn-lang" id="btnLang" onclick="toggleLang()">🌐 EN</button>
+        <button class="btn-action btn-sync" id="btnSync" onclick="syncWaitTimes(true)">🔄 待ち時間更新</button>
         <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
-        <button class="btn-action" onclick="copySpotsJson()">JSON出力</button>
+        <button class="btn-action" id="btnJson" onclick="copySpotsJson()">JSON出力</button>
       </div>
     </div>
     <div class="status-line">
       <span id="waitSyncStatus">待ち時間: 初期値（読込待機中）</span>
-      <span>1,000人同時利用OK（静的配信＋端末計算）</span>
+      <span id="uiLoadNote">1,000人同時利用OK（静的配信＋端末計算）</span>
     </div>
     <div class="coord-bar" id="coordBar">
       <span class="coord-text" id="coordOutput">画像をクリックすると x, y 座標が表示されます</span>
-      <button class="btn-mini" onclick="copyCoord()">コピー</button>
+      <button class="btn-mini" id="btnCopyCoord" onclick="copyCoord()">コピー</button>
     </div>
   </header>
 
@@ -269,7 +265,7 @@
 
     <div class="bottom-sheet">
       <div class="summary-bar">
-        <div class="summary-stats">
+        <div class="summary-stats" id="uiSummaryStats">
           攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0分</strong>
         </div>
         <div class="view-switch">
@@ -281,42 +277,34 @@
 
       <div class="controls-sub">
         <button class="mode-btn" id="btnRouteMode" onclick="toggleRouteMode()">⚡ 最速自動順</button>
-        <select class="select-ctrl" id="startPreset" onchange="changeStartPreset(this.value)">
-          <option value="entrance">出発: 園内入場口</option>
-          <option value="parking">出発: 駐車場</option>
-          <option value="station">出発: ユニバーサルシティ駅</option>
-        </select>
-        <select class="select-ctrl" id="walkBufferSelect" onchange="changeWalkBuffer(this.value)">
-          <option value="0">徒歩余裕: ＋0分</option>
-          <option value="2" selected>徒歩余裕: ＋2分</option>
-          <option value="5">徒歩余裕: ＋5分</option>
-        </select>
+        <select class="select-ctrl" id="startPreset" onchange="changeStartPreset(this.value)"></select>
+        <select class="select-ctrl" id="walkBufferSelect" onchange="changeWalkBuffer(this.value)"></select>
       </div>
 
       <div class="route-list" id="routeList"></div>
 
       <div class="wait-editor">
         <div class="wait-editor-head">
-          <span>⏱ 待ち時間クイック編集（分・自動保存）：</span>
-          <button class="btn-mini" onclick="resetLocalWaits()">初期値に戻す</button>
+          <span id="uiWaitEditTitle">⏱ 待ち時間クイック編集（分・自動保存）：</span>
+          <button class="btn-mini" id="btnResetWaits" onclick="resetLocalWaits()">初期値に戻す</button>
         </div>
         <div class="wait-grid" id="waitGrid"></div>
       </div>
 
       <div class="picker-box">
-        <div class="picker-title">行きたい場所・施設を選択（タップで追加・解除）：</div>
+        <div class="picker-title" id="uiPickerTitle">行きたい場所・施設を選択（タップで追加・解除）：</div>
         <div class="picker-chips" id="pickerChips"></div>
       </div>
 
-      <div class="credit-note">出典：国土地理院</div>
+      <div class="credit-note" id="uiCredit">出典：国土地理院</div>
     </div>
   </div>
 </div>
 
 <div class="floating-view-bar">
-  <button class="view-btn active" onclick="setViewMode('map')">🗺 マップ</button>
-  <button class="view-btn" onclick="setViewMode('split')">◫ 分割</button>
-  <button class="view-btn" onclick="setViewMode('list')">📋 リスト</button>
+  <button class="view-btn active" id="fBtnMap" onclick="setViewMode('map')">🗺 マップ</button>
+  <button class="view-btn" id="fBtnSplit" onclick="setViewMode('split')">◫ 分割</button>
+  <button class="view-btn" id="fBtnList" onclick="setViewMode('list')">📋 リスト</button>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -325,6 +313,95 @@
   let IMG_H = 1440;
   const ESTIMATED_WIDTH_METERS = 1500;
   const WAIT_STORAGE_KEY = "usj_custom_waits_v1";
+  const LANG_STORAGE_KEY = "usj_lang_v1";
+
+  let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === "en" ? "en" : "ja";
+
+  const I18N = {
+    ja: {
+      pageTitle: "USJ 最速攻略マップ（航空写真ベース）",
+      title: "USJ 最速攻略マップ",
+      badge: "航空写真ベース",
+      langBtn: "🌐 EN",
+      syncBtn: "🔄 待ち時間更新",
+      pickBtn: "🎯 座標取得",
+      jsonBtn: "JSON出力",
+      loadNote: "1,000人同時利用OK（静的配信＋端末計算）",
+      waitDefault: "待ち時間: 初期値（読込待機中）",
+      waitReset: "待ち時間: 初期値に戻しました",
+      waitManual: (name, num) => `待ち時間: 手動更新済み（${name}: ${num}分）`,
+      waitSynced: (src, n, time) => `待ち時間: ${src}で${n}件更新（${time}）`,
+      coordHint: "画像をクリックすると x, y 座標が表示されます",
+      copy: "コピー",
+      summary: (c, t) => `攻略 <strong id="countSelected">${c}</strong>件 ／ 予測総所要 <strong id="totalTime">${t}</strong>`,
+      viewMap: "🗺 マップ",
+      viewSplit: "◫ 分割",
+      viewList: "📋 リスト",
+      modeAuto: "⚡ 最速自動順",
+      modeManual: "✋ 自分で順番選択中",
+      startLabel: (label) => `出発: ${label}`,
+      bufferOpt: (m) => `徒歩余裕: ＋${m}分`,
+      waitEditTitle: "⏱ 待ち時間クイック編集（分・自動保存）：",
+      resetWaits: "初期値に戻す",
+      minUnit: "分",
+      pickerTitle: "行きたい場所・施設を選択（タップで追加・解除）：",
+      done: "完了",
+      rideDetail: (w, wt, d) => `徒歩約${w}分 ＋ 待ち${wt}分 ＋ 体験${d}分`,
+      poiDetail: (w) => `徒歩約${w}分（立ち寄り・施設）`,
+      credit: "出典：国土地理院",
+      alertSynced: "最新の待ち時間データを反映しました！",
+      alertNoJson: "外部JSONは未更新か見つかりませんでした。下の「待ち時間クイック編集」から直接入力して保存できます。",
+      alertCopiedJson: "SPOTSをコピーしました！",
+      fmtTime: (m) => {
+        if (m < 60) return `${m}分`;
+        const h = Math.floor(m / 60), rem = m % 60;
+        return rem === 0 ? `${h}時間` : `${h}時間${rem}分`;
+      }
+    },
+    en: {
+      pageTitle: "USJ Fastest Route Map (Aerial Base)",
+      title: "USJ Fastest Route Map",
+      badge: "Aerial Base",
+      langBtn: "🌐 JP",
+      syncBtn: "🔄 Update Waits",
+      pickBtn: "🎯 Pick Coords",
+      jsonBtn: "Export JSON",
+      loadNote: "Ready for 1,000+ users (Static CDN + Local Calc)",
+      waitDefault: "Wait times: Default values",
+      waitReset: "Wait times: Reset to defaults",
+      waitManual: (name, num) => `Wait times: Updated (${name}: ${num}m)`,
+      waitSynced: (src, n, time) => `Wait times: ${n} updated from ${src} (${time})`,
+      coordHint: "Tap the map to display x, y coordinates",
+      copy: "Copy",
+      summary: (c, t) => `Selected <strong id="countSelected">${c}</strong> ／ Est. Total <strong id="totalTime">${t}</strong>`,
+      viewMap: "🗺 Map",
+      viewSplit: "◫ Split",
+      viewList: "📋 List",
+      modeAuto: "⚡ Fastest Auto",
+      modeManual: "✋ Manual Order",
+      startLabel: (label) => `Start: ${label}`,
+      bufferOpt: (m) => `Walk Buffer: +${m}m`,
+      waitEditTitle: "⏱ Quick Wait Time Edit (min, auto-saved):",
+      resetWaits: "Reset Defaults",
+      minUnit: "m",
+      pickerTitle: "Select attractions & facilities (tap to toggle):",
+      done: "Done",
+      rideDetail: (w, wt, d) => `Walk ~${w}m + Wait ${wt}m + Ride ${d}m`,
+      poiDetail: (w) => `Walk ~${w}m (Area / Facility)`,
+      credit: "Source: Geospatial Information Authority of Japan (GSI)",
+      alertSynced: "Updated with the latest wait time data!",
+      alertNoJson: "External JSON not found or unchanged. You can edit wait times directly below.",
+      alertCopiedJson: "Copied SPOTS JSON to clipboard!",
+      fmtTime: (m) => {
+        if (m < 60) return `${m}m`;
+        const h = Math.floor(m / 60), rem = m % 60;
+        return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
+      }
+    }
+  };
+
+  const t = () => I18N[currentLang];
+  const spotName = (s) => (currentLang === "en" && s.nameEn ? s.nameEn : s.name);
 
   const map = L.map("map", {
     crs: L.CRS.Simple,
@@ -359,85 +436,45 @@
   }
 
   const START_PRESETS = {
-    entrance: { x: 1274, y: 1009, label: "園内入場口" },
-    parking:  { x: 288,  y: 1153, label: "駐車場" },
-    station:  { x: 1800, y: 1116, label: "ユニバーサルシティ駅" }
+    entrance: { x: 1274, y: 1009, label: "園内入場口", labelEn: "Park Entrance" },
+    parking:  { x: 288,  y: 1153, label: "駐車場", labelEn: "Parking" },
+    station:  { x: 1800, y: 1116, label: "ユニバーサルシティ駅", labelEn: "Universal City Sta." }
   };
 
   const NODES = {
-    path_1:  { x: 1268, y: 967 },
-    path_2:  { x: 1263, y: 912 },
-    path_3:  { x: 1250, y: 848 },
-    path_4:  { x: 1247, y: 825 },
-    path_5:  { x: 1133, y: 844 },
-    path_6:  { x: 1100, y: 850 },
-    path_7:  { x: 1039, y: 809 },
-    path_8:  { x: 971,  y: 755 },
-    path_9:  { x: 956,  y: 737 },
-    path_10: { x: 975,  y: 707 },
-    path_11: { x: 928,  y: 781 },
-    path_12: { x: 842,  y: 798 },
-    path_13: { x: 806,  y: 775 },
-    path_14: { x: 739,  y: 717 },
-    path_15: { x: 674,  y: 698 },
-    path_16: { x: 608,  y: 702 },
-    path_17: { x: 561,  y: 726 },
-    path_18: { x: 506,  y: 786 },
-    path_19: { x: 496,  y: 825 },
-    path_20: { x: 571,  y: 1068 },
-    path_21: { x: 558,  y: 1144 },
-    path_22: { x: 835,  y: 839 },
-    path_23: { x: 790,  y: 882 },
-    path_24: { x: 774,  y: 952 },
-    path_25: { x: 758,  y: 1010 },
-    path_26: { x: 701,  y: 1013 },
-    path_27: { x: 718,  y: 1094 },
-    path_28: { x: 762,  y: 1148 },
-    path_29: { x: 774,  y: 1217 },
-    path_30: { x: 826,  y: 1280 },
+    path_1:  { x: 1268, y: 967 }, path_2:  { x: 1263, y: 912 }, path_3:  { x: 1250, y: 848 },
+    path_4:  { x: 1247, y: 825 }, path_5:  { x: 1133, y: 844 }, path_6:  { x: 1100, y: 850 },
+    path_7:  { x: 1039, y: 809 }, path_8:  { x: 971,  y: 755 }, path_9:  { x: 956,  y: 737 },
+    path_10: { x: 975,  y: 707 }, path_11: { x: 928,  y: 781 }, path_12: { x: 842,  y: 798 },
+    path_13: { x: 806,  y: 775 }, path_14: { x: 739,  y: 717 }, path_15: { x: 674,  y: 698 },
+    path_16: { x: 608,  y: 702 }, path_17: { x: 561,  y: 726 }, path_18: { x: 506,  y: 786 },
+    path_19: { x: 496,  y: 825 }, path_20: { x: 571,  y: 1068 }, path_21: { x: 558,  y: 1144 },
+    path_22: { x: 835,  y: 839 }, path_23: { x: 790,  y: 882 }, path_24: { x: 774,  y: 952 },
+    path_25: { x: 758,  y: 1010 }, path_26: { x: 701,  y: 1013 }, path_27: { x: 718,  y: 1094 },
+    path_28: { x: 762,  y: 1148 }, path_29: { x: 774,  y: 1217 }, path_30: { x: 826,  y: 1280 },
 
-    parking:       { x: 288,  y: 1153 },
-    park_rd_1:     { x: 398,  y: 1344 },
-    park_rd_2:     { x: 732,  y: 1456 },
-    park_rd_3:     { x: 747,  y: 1435 },
-    park_rd_4:     { x: 791,  y: 1492 },
-    park_rd_5:     { x: 837,  y: 1484 },
-    park_rd_6:     { x: 842,  y: 1462 },
-    park_rd_7:     { x: 876,  y: 1409 },
-    bus_taxi:      { x: 897,  y: 1361 },
-    park_rd_8:     { x: 928,  y: 1293 },
-    park_rd_9:     { x: 1028, y: 1273 },
-    park_rd_10:    { x: 1122, y: 1214 },
-    symbol_gate:   { x: 1192, y: 1120 },
-    ticket_1:      { x: 1250, y: 1068 },
-    ticket_2:      { x: 1328, y: 1062 },
-    entrance:      { x: 1274, y: 1009 },
-    train_path_1:  { x: 1418, y: 1110 },
-    train_path_2:  { x: 1533, y: 1151 },
-    train_path_3:  { x: 1626, y: 1178 },
-    train_path_4:  { x: 1696, y: 1185 },
+    parking:       { x: 288,  y: 1153 }, park_rd_1:     { x: 398,  y: 1344 },
+    park_rd_2:     { x: 732,  y: 1456 }, park_rd_3:     { x: 747,  y: 1435 },
+    park_rd_4:     { x: 791,  y: 1492 }, park_rd_5:     { x: 837,  y: 1484 },
+    park_rd_6:     { x: 842,  y: 1462 }, park_rd_7:     { x: 876,  y: 1409 },
+    bus_taxi:      { x: 897,  y: 1361 }, park_rd_8:     { x: 928,  y: 1293 },
+    park_rd_9:     { x: 1028, y: 1273 }, park_rd_10:    { x: 1122, y: 1214 },
+    symbol_gate:   { x: 1192, y: 1120 }, ticket_1:      { x: 1250, y: 1068 },
+    ticket_2:      { x: 1328, y: 1062 }, entrance:      { x: 1274, y: 1009 },
+    train_path_1:  { x: 1418, y: 1110 }, train_path_2:  { x: 1533, y: 1151 },
+    train_path_3:  { x: 1626, y: 1178 }, train_path_4:  { x: 1696, y: 1185 },
     station:       { x: 1800, y: 1116 },
 
-    nintendo_area: { x: 530,  y: 1120 },
-    mario_kart:    { x: 468,  y: 1194 },
-    dk_country:    { x: 610,  y: 1250 },
-    dk_mine_cart:  { x: 575,  y: 1360 },
-    toilet_nint:   { x: 606,  y: 1176 },
-    hp_forbidden:  { x: 766,  y: 1261 },
-    toilet_hp_1:   { x: 827,  y: 1295 },
-    toilet_hp_2:   { x: 711,  y: 1104 },
-    snoopy_fly:    { x: 836,  y: 968 },
-    flying_snoopy: { x: 884,  y: 909 },
-    toilet_snoopy: { x: 984,  y: 976 },
-    waterworld:    { x: 479,  y: 902 },
-    toilet_ww:     { x: 531,  y: 896 },
-    jaws:          { x: 776,  y: 808 },
-    jurassic_ride: { x: 596,  y: 476 },
-    flying_dino:   { x: 615,  y: 447 },
-    toilet_dino:   { x: 665,  y: 334 },
-    minion_evil:   { x: 883,  y: 386 },
-    minion_ride:   { x: 851,  y: 220 },
-    conan_4d:      { x: 1235, y: 521 },
+    nintendo_area: { x: 530,  y: 1120 }, mario_kart:    { x: 468,  y: 1194 },
+    dk_country:    { x: 610,  y: 1250 }, dk_mine_cart:  { x: 575,  y: 1360 },
+    toilet_nint:   { x: 606,  y: 1176 }, hp_forbidden:  { x: 766,  y: 1261 },
+    toilet_hp_1:   { x: 827,  y: 1295 }, toilet_hp_2:   { x: 711,  y: 1104 },
+    snoopy_fly:    { x: 836,  y: 968 }, flying_snoopy: { x: 884,  y: 909 },
+    toilet_snoopy: { x: 984,  y: 976 }, waterworld:    { x: 479,  y: 902 },
+    toilet_ww:     { x: 531,  y: 896 }, jaws:          { x: 776,  y: 808 },
+    jurassic_ride: { x: 596,  y: 476 }, flying_dino:   { x: 615,  y: 447 },
+    toilet_dino:   { x: 665,  y: 334 }, minion_evil:   { x: 883,  y: 386 },
+    minion_ride:   { x: 851,  y: 220 }, conan_4d:      { x: 1235, y: 521 },
     curious_george:{ x: 1154, y: 694 }
   };
 
@@ -469,33 +506,34 @@
   ];
 
   let SPOTS = [
-    { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride" },
-    { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride" },
-    { id: "hp_forbidden", name: "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー", x: 766, y: 1261, wait: 60, duration: 5, kind: "ride" },
-    { id: "snoopy_fly",   name: "スヌーピーのフライング・エース・アドベンチャー", x: 836, y: 968, wait: 30, duration: 3, kind: "ride" },
-    { id: "flying_snoopy",name: "フライング・スヌーピー", x: 884, y: 909, wait: 25, duration: 2, kind: "ride" },
-    { id: "waterworld",   name: "ウォーターワールド", x: 479, y: 902, wait: 30, duration: 20, kind: "ride" },
-    { id: "jaws",         name: "ジョーズ", x: 776, y: 808, wait: 35, duration: 7, kind: "ride" },
-    { id: "jurassic_ride",name: "ジュラシック・パーク・ザ・ライド", x: 596, y: 476, wait: 45, duration: 7, kind: "ride" },
-    { id: "flying_dino",  name: "ザ・フライング・ダイナソー", x: 615, y: 447, wait: 65, duration: 3, kind: "ride" },
-    { id: "minion_evil",  name: "ミニオン・ハチャメチャ・ミッション ～大悪党への道～", x: 883, y: 386, wait: 40, duration: 5, kind: "ride" },
-    { id: "minion_ride",  name: "ミニオン・ハチャメチャ・ライド", x: 851, y: 220, wait: 50, duration: 5, kind: "ride" },
-    { id: "conan_4d",     name: "名探偵コナン 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride" },
-    { id: "curious_george",name: "おさるのジョージ", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride" },
+    { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", nameEn: "Donkey Kong Mine-Cart Madness", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride" },
+    { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", nameEn: "Mario Kart: Koopa's Challenge", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride" },
+    { id: "hp_forbidden", name: "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー", nameEn: "Harry Potter and the Forbidden Journey", x: 766, y: 1261, wait: 60, duration: 5, kind: "ride" },
+    { id: "snoopy_fly",   name: "スヌーピーのフライング・エース・アドベンチャー", nameEn: "Snoopy's Flying Ace Adventure", x: 836, y: 968, wait: 30, duration: 3, kind: "ride" },
+    { id: "flying_snoopy",name: "フライング・スヌーピー", nameEn: "The Flying Snoopy", x: 884, y: 909, wait: 25, duration: 2, kind: "ride" },
+    { id: "waterworld",   name: "ウォーターワールド", nameEn: "WaterWorld", x: 479, y: 902, wait: 30, duration: 20, kind: "ride" },
+    { id: "jaws",         name: "ジョーズ", nameEn: "JAWS", x: 776, y: 808, wait: 35, duration: 7, kind: "ride" },
+    { id: "jurassic_ride",name: "ジュラシック・パーク・ザ・ライド", nameEn: "Jurassic Park - The Ride", x: 596, y: 476, wait: 45, duration: 7, kind: "ride" },
+    { id: "flying_dino",  name: "ザ・フライング・ダイナソー", nameEn: "The Flying Dinosaur", x: 615, y: 447, wait: 65, duration: 3, kind: "ride" },
+    { id: "minion_evil",  name: "ミニオン・ハチャメチャ・ミッション ～大悪党への道～", nameEn: "Illumination's Villain-Con Minion Blast", x: 883, y: 386, wait: 40, duration: 5, kind: "ride" },
+    { id: "minion_ride",  name: "ミニオン・ハチャメチャ・ライド", nameEn: "Despicable Me Minion Mayhem", x: 851, y: 220, wait: 50, duration: 5, kind: "ride" },
+    { id: "conan_4d",     name: "名探偵コナン 4-D", nameEn: "Detective Conan 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride" },
+    { id: "curious_george",name: "おさるのジョージ", nameEn: "Playing with Curious George", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride" },
 
-    { id: "dk_country",   name: "ドンキーコング・カントリー", x: 610, y: 1250, wait: 0, duration: 0, kind: "poi" },
-    { id: "nintendo_area",name: "スーパー・ニンテンドー・ワールド", x: 530, y: 1120, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_snoopy",name: "トイレ（スヌーピー付近）", x: 984, y: 976, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_ww",    name: "トイレ（ウォーターワールド付近）", x: 531, y: 896, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_dino",  name: "トイレ（ダイナソー付近）", x: 665, y: 334, wait: 0, duration: 0, kind: "poi" }
+    { id: "dk_country",   name: "ドンキーコング・カントリー", nameEn: "Donkey Kong Country", x: 610, y: 1250, wait: 0, duration: 0, kind: "poi" },
+    { id: "nintendo_area",name: "スーパー・ニンテンドー・ワールド", nameEn: "SUPER NINTENDO WORLD", x: 530, y: 1120, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", nameEn: "Restroom (Nintendo)", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", nameEn: "Restroom (Harry Potter 1)", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", nameEn: "Restroom (Harry Potter 2)", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_snoopy",name: "トイレ（スヌーピー付近）", nameEn: "Restroom (Snoopy)", x: 984, y: 976, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_ww",    name: "トイレ（ウォーターワールド付近）", nameEn: "Restroom (WaterWorld)", x: 531, y: 896, wait: 0, duration: 0, kind: "poi" },
+    { id: "toilet_dino",  name: "トイレ（ダイナソー付近）", nameEn: "Restroom (Jurassic Park)", x: 665, y: 334, wait: 0, duration: 0, kind: "poi" }
   ];
 
   const DEFAULT_WAITS = Object.fromEntries(SPOTS.map(s => [s.id, s.wait]));
 
   let selectedIds = ["dk_mine_cart", "mario_kart", "hp_forbidden", "jaws"];
+  let currentStartKey = "entrance";
   let currentPos = { ...START_PRESETS.entrance };
   let extraWalkBufferMin = 2;
   let isManualOrder = false;
@@ -503,6 +541,53 @@
   let lastCoordText = "";
   const layer = L.layerGroup().addTo(map);
   let polyLine = null;
+
+  function applyStaticI18n() {
+    const tr = t();
+    document.documentElement.lang = currentLang;
+    document.title = tr.pageTitle;
+    document.getElementById("uiTitle").textContent = tr.title;
+    document.getElementById("uiBadge").textContent = tr.badge;
+    document.getElementById("btnLang").textContent = tr.langBtn;
+    document.getElementById("btnSync").textContent = tr.syncBtn;
+    document.getElementById("btnPick").textContent = tr.pickBtn;
+    document.getElementById("btnJson").textContent = tr.jsonBtn;
+    document.getElementById("uiLoadNote").textContent = tr.loadNote;
+    document.getElementById("btnCopyCoord").textContent = tr.copy;
+    if (!lastCoordText) document.getElementById("coordOutput").textContent = tr.coordHint;
+
+    document.getElementById("btnViewMap").textContent = tr.viewMap;
+    document.getElementById("btnViewSplit").textContent = tr.viewSplit;
+    document.getElementById("btnViewList").textContent = tr.viewList;
+    document.getElementById("fBtnMap").textContent = tr.viewMap;
+    document.getElementById("fBtnSplit").textContent = tr.viewSplit;
+    document.getElementById("fBtnList").textContent = tr.viewList;
+
+    document.getElementById("btnRouteMode").textContent = isManualOrder ? tr.modeManual : tr.modeAuto;
+    document.getElementById("uiWaitEditTitle").textContent = tr.waitEditTitle;
+    document.getElementById("btnResetWaits").textContent = tr.resetWaits;
+    document.getElementById("uiPickerTitle").textContent = tr.pickerTitle;
+    document.getElementById("uiCredit").textContent = tr.credit;
+
+    const startSel = document.getElementById("startPreset");
+    startSel.innerHTML = Object.entries(START_PRESETS).map(([k, v]) => {
+      const lbl = currentLang === "en" ? v.labelEn : v.label;
+      return `<option value="${k}" ${k === currentStartKey ? "selected" : ""}>${tr.startLabel(lbl)}</option>`;
+    }).join("");
+
+    const bufSel = document.getElementById("walkBufferSelect");
+    bufSel.innerHTML = [0, 2, 5].map(m =>
+      `<option value="${m}" ${m === extraWalkBufferMin ? "selected" : ""}>${tr.bufferOpt(m)}</option>`
+    ).join("");
+  }
+
+  function toggleLang() {
+    currentLang = currentLang === "ja" ? "en" : "ja";
+    try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (_) {}
+    document.getElementById("waitSyncStatus").textContent = t().waitDefault;
+    applyStaticI18n();
+    render();
+  }
 
   function pxDist(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -554,12 +639,6 @@
     };
   }
 
-  function formatHoursMinutes(m) {
-    if (m < 60) return `${m}分`;
-    const h = Math.floor(m / 60), rem = m % 60;
-    return rem === 0 ? `${h}時間` : `${h}時間${rem}分`;
-  }
-
   function calcSeg(p1, p2) {
     const r = getPath(p1, p2);
     const walkMin = Math.max(1, Math.round(r.meters / 65)) + extraWalkBufferMin;
@@ -606,7 +685,7 @@
   function resetLocalWaits() {
     try { localStorage.removeItem(WAIT_STORAGE_KEY); } catch (_) {}
     SPOTS = SPOTS.map(s => (s.kind === "ride" ? { ...s, wait: DEFAULT_WAITS[s.id] ?? s.wait } : s));
-    document.getElementById("waitSyncStatus").textContent = "待ち時間: 初期値に戻しました";
+    document.getElementById("waitSyncStatus").textContent = t().waitReset;
     render();
   }
 
@@ -633,8 +712,8 @@
     }
     if (updatedCount > 0) {
       saveLocalWaits();
-      const nowStr = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      document.getElementById("waitSyncStatus").textContent = `待ち時間: ${sourceLabel}で${updatedCount}件更新（${nowStr}）`;
+      const nowStr = new Date().toLocaleTimeString(currentLang === "en" ? "en-US" : "ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("waitSyncStatus").textContent = t().waitSynced(sourceLabel, updatedCount, nowStr);
       render();
       return true;
     }
@@ -649,14 +728,12 @@
         if (!res.ok) continue;
         const json = await res.json();
         if (applyWaitPayload(json, url.replace("./", ""))) {
-          if (showAlert) alert("最新の待ち時間データを反映しました！");
+          if (showAlert) alert(t().alertSynced);
           return;
         }
       } catch (_) {}
     }
-    if (showAlert) {
-      alert("外部JSONは未更新か見つかりませんでした。下の「待ち時間クイック編集」から直接入力して保存できます。");
-    }
+    if (showAlert) alert(t().alertNoJson);
   }
 
   function updateSingleWait(id, val) {
@@ -665,7 +742,7 @@
     if (!s) return;
     s.wait = num;
     saveLocalWaits();
-    document.getElementById("waitSyncStatus").textContent = `待ち時間: 手動更新済み（${s.name}: ${num}分）`;
+    document.getElementById("waitSyncStatus").textContent = t().waitManual(spotName(s), num);
     render();
   }
 
@@ -674,38 +751,45 @@
     if (!grid) return;
     grid.innerHTML = "";
     SPOTS.filter(s => s.kind === "ride").forEach(s => {
+      const label = spotName(s);
       const row = document.createElement("div");
       row.className = "wait-row";
       row.innerHTML = `
-        <span class="wait-row-name" title="${s.name}">${s.name}</span>
+        <span class="wait-row-name" title="${label}">${label}</span>
         <input class="wait-input" type="number" min="0" max="300" value="${s.wait}" onchange="updateSingleWait('${s.id}', this.value)" />
-        <span>分</span>
+        <span>${t().minUnit}</span>
       `;
       grid.appendChild(row);
     });
   }
 
   function render() {
+    const tr = t();
     layer.clearLayers();
     if (polyLine) { map.removeLayer(polyLine); polyLine = null; }
 
     const route = buildRoute();
     const orderMap = new Map(route.map((item, idx) => [item.id, idx + 1]));
 
+    const startLbl = currentPos.id
+      ? (currentLang === "en" && currentPos.labelEn ? currentPos.labelEn : currentPos.label)
+      : (currentLang === "en" && START_PRESETS[currentStartKey]?.labelEn ? START_PRESETS[currentStartKey].labelEn : currentPos.label);
+
     L.marker([currentPos.y, currentPos.x], {
       icon: L.divIcon({
         className: "",
-        html: `<div style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;border:2px solid #fff;transform:translate(-50%,-50%);white-space:nowrap;">📍 ${currentPos.label}</div>`
+        html: `<div style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;border:2px solid #fff;transform:translate(-50%,-50%);white-space:nowrap;">📍 ${startLbl}</div>`
       })
     }).addTo(layer);
 
     SPOTS.forEach(spot => {
       const ord = orderMap.get(spot.id);
-      const badgeHtml = spot.kind === "ride" ? `<div class="wait-badge">${spot.wait}分</div>` : "";
+      const label = spotName(spot);
+      const badgeHtml = spot.kind === "ride" ? `<div class="wait-badge">${spot.wait}${tr.minUnit}</div>` : "";
       L.marker([spot.y, spot.x], {
         icon: L.divIcon({
           className: "",
-          html: `<div class="spot-pin ${spot.kind === "poi" ? "is-poi" : ""} ${ord ? "is-target" : ""}"><div class="pin-card">${ord ? `<div class="route-num">${ord}</div>` : ""}<div>${spot.name}</div>${badgeHtml}</div></div>`
+          html: `<div class="spot-pin ${spot.kind === "poi" ? "is-poi" : ""} ${ord ? "is-target" : ""}"><div class="pin-card">${ord ? `<div class="route-num">${ord}</div>` : ""}<div>${label}</div>${badgeHtml}</div></div>`
         })
       }).on("click", () => {
         if (!pickMode) toggleSpot(spot.id);
@@ -725,26 +809,25 @@
       const div = document.createElement("div");
       div.className = "route-item";
       const detailText = item.kind === "ride"
-        ? `徒歩約${item.walkMin}分 ＋ 待ち${item.wait}分 ＋ 体験${item.duration}分`
-        : `徒歩約${item.walkMin}分（立ち寄り・施設）`;
+        ? tr.rideDetail(item.walkMin, item.wait, item.duration)
+        : tr.poiDetail(item.walkMin);
       div.innerHTML = `
         <div class="route-item-left">
           <div class="step-circle">${idx + 1}</div>
           <div style="min-width:0;">
-            <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${item.name}</div>
+            <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${spotName(item)}</div>
             <div style="font-size:10px;color:var(--muted);">${detailText}</div>
           </div>
         </div>
         <div class="item-actions">
           <button class="btn-mini-ctrl" onclick="moveItem(${idx}, -1)">↑</button>
           <button class="btn-mini-ctrl" onclick="moveItem(${idx}, 1)">↓</button>
-          <button class="btn-done" onclick="doneSpot('${item.id}')">完了</button>
+          <button class="btn-done" onclick="doneSpot('${item.id}')">${tr.done}</button>
         </div>`;
       listEl.appendChild(div);
     });
 
-    document.getElementById("countSelected").textContent = route.length;
-    document.getElementById("totalTime").textContent = formatHoursMinutes(total);
+    document.getElementById("uiSummaryStats").innerHTML = tr.summary(route.length, tr.fmtTime(total));
 
     const chipsEl = document.getElementById("pickerChips");
     chipsEl.innerHTML = "";
@@ -752,7 +835,7 @@
       const sel = selectedIds.includes(s.id);
       const b = document.createElement("button");
       b.className = `pick-chip ${sel ? "selected" : ""}`;
-      b.textContent = `${sel ? "✓ " : "+ "}${s.name}`;
+      b.textContent = `${sel ? "✓ " : "+ "}${spotName(s)}`;
       b.onclick = () => toggleSpot(s.id);
       chipsEl.appendChild(b);
     });
@@ -766,31 +849,35 @@
   }
   function doneSpot(id) {
     const s = SPOTS.find(x => x.id === id);
-    if (s) currentPos = { x: s.x, y: s.y, label: s.name };
+    if (s) currentPos = { id: s.id, x: s.x, y: s.y, label: s.name, labelEn: s.nameEn };
     selectedIds = selectedIds.filter(x => x !== id);
     render();
   }
   function moveItem(i, d) {
-    const t = i + d;
-    if (t < 0 || t >= selectedIds.length) return;
+    const tIdx = i + d;
+    if (tIdx < 0 || tIdx >= selectedIds.length) return;
     isManualOrder = true;
-    document.getElementById("btnRouteMode").textContent = "✋ 自分で順番選択中";
+    document.getElementById("btnRouteMode").textContent = t().modeManual;
     document.getElementById("btnRouteMode").classList.add("manual");
     const c = [...selectedIds];
     const [m] = c.splice(i, 1);
-    c.splice(t, 0, m);
+    c.splice(tIdx, 0, m);
     selectedIds = c;
     render();
   }
   function toggleRouteMode() {
     isManualOrder = !isManualOrder;
     const btn = document.getElementById("btnRouteMode");
-    btn.textContent = isManualOrder ? "✋ 自分で順番選択中" : "⚡ 最速自動順";
+    btn.textContent = isManualOrder ? t().modeManual : t().modeAuto;
     btn.classList.toggle("manual", isManualOrder);
     render();
   }
   function changeStartPreset(k) {
-    if (START_PRESETS[k]) { currentPos = { ...START_PRESETS[k] }; render(); }
+    if (START_PRESETS[k]) {
+      currentStartKey = k;
+      currentPos = { ...START_PRESETS[k] };
+      render();
+    }
   }
   function changeWalkBuffer(v) {
     extraWalkBufferMin = Number(v) || 0;
@@ -802,11 +889,12 @@
     document.getElementById("btnViewMap")?.classList.toggle("active", mode === "map");
     document.getElementById("btnViewSplit")?.classList.toggle("active", mode === "split");
     document.getElementById("btnViewList")?.classList.toggle("active", mode === "list");
+    document.getElementById("fBtnMap")?.classList.toggle("active", mode === "map");
+    document.getElementById("fBtnSplit")?.classList.toggle("active", mode === "split");
+    document.getElementById("fBtnList")?.classList.toggle("active", mode === "list");
 
     if (mode !== "list") {
-      setTimeout(() => {
-        map.invalidateSize();
-      }, 120);
+      setTimeout(() => map.invalidateSize(), 120);
     }
   }
   function togglePickMode() {
@@ -826,10 +914,11 @@
   }
   function copySpotsJson() {
     navigator.clipboard?.writeText(JSON.stringify(SPOTS, null, 2));
-    alert("SPOTSをコピーしました！");
+    alert(t().alertCopiedJson);
   }
 
   loadLocalWaits();
+  applyStaticI18n();
   render();
   syncWaitTimes(false);
 </script>
