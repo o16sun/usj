@@ -227,10 +227,45 @@
     }
 
     .picker-box { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #334155; }
-    .picker-title { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+    .picker-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 6px; margin-bottom: 6px;
+    }
+    .picker-title { font-size: 11px; color: var(--muted); }
+    .legend-row { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: #cbd5e1; }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+
     .picker-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-    .pick-chip { background: #0f172a; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 3px 7px; font-size: 10px; cursor: pointer; }
-    .pick-chip.selected { background: #1d4ed8; color: #fff; border-color: #60a5fa; font-weight: 700; }
+    .pick-chip {
+      border-radius: 6px; padding: 3px 7px; font-size: 10px; cursor: pointer;
+      border: 1px solid #475569; transition: transform 0.08s ease;
+    }
+    .pick-chip.cat-ride {
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      border-color: rgba(125, 211, 252, 0.45);
+    }
+    .pick-chip.cat-restaurant {
+      background: rgba(251, 191, 36, 0.15);
+      color: #fde68a;
+      border-color: rgba(252, 211, 77, 0.45);
+    }
+    .pick-chip.cat-toilet {
+      background: rgba(52, 211, 153, 0.14);
+      color: #a7f3d0;
+      border-color: rgba(110, 231, 183, 0.45);
+    }
+    .pick-chip.cat-area {
+      background: rgba(192, 132, 252, 0.14);
+      color: #e9d5ff;
+      border-color: rgba(216, 180, 254, 0.45);
+    }
+    .pick-chip.selected {
+      box-shadow: inset 0 0 0 1.5px #ffffff;
+      font-weight: 700;
+      filter: brightness(1.22);
+    }
     .credit-note { font-size: 10px; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
@@ -292,7 +327,10 @@
       </div>
 
       <div class="picker-box">
-        <div class="picker-title" id="uiPickerTitle">行きたい場所・施設を選択（タップで追加・解除）：</div>
+        <div class="picker-head">
+          <div class="picker-title" id="uiPickerTitle">行きたい場所・施設を選択（タップで追加・解除）：</div>
+          <div class="legend-row" id="legendRow"></div>
+        </div>
         <div class="picker-chips" id="pickerChips"></div>
       </div>
 
@@ -345,6 +383,10 @@
       resetWaits: "初期値に戻す",
       minUnit: "分",
       pickerTitle: "行きたい場所・施設を選択（タップで追加・解除）：",
+      legendRide: "アトラクション",
+      legendRestaurant: "レストラン",
+      legendToilet: "トイレ",
+      legendArea: "エリア",
       done: "完了",
       rideDetail: (w, wt, d) => `徒歩約${w}分 ＋ 待ち${wt}分 ＋ 体験${d}分`,
       poiDetail: (w) => `徒歩約${w}分（立ち寄り・施設）`,
@@ -385,6 +427,10 @@
       resetWaits: "Reset Defaults",
       minUnit: "m",
       pickerTitle: "Select attractions & facilities (tap to toggle):",
+      legendRide: "Rides",
+      legendRestaurant: "Dining",
+      legendToilet: "Restrooms",
+      legendArea: "Areas",
       done: "Done",
       rideDetail: (w, wt, d) => `Walk ~${w}m + Wait ${wt}m + Ride ${d}m`,
       poiDetail: (w) => `Walk ~${w}m (Area / Facility)`,
@@ -600,44 +646,46 @@
     ["jp_96", "toilet_snoopy"]
   ];
 
+  // 並び順を「アトラクション → エリア → レストラン → トイレ」に整理（ドンキーとマリオの間にレストランを挟まない）
   let SPOTS = [
-    { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", nameEn: "Donkey Kong Mine-Cart Madness", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride" },
-    { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", nameEn: "Mario Kart: Koopa's Challenge", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride" },
-    { id: "hp_forbidden", name: "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー", nameEn: "Harry Potter and the Forbidden Journey", x: 766, y: 1261, wait: 60, duration: 5, kind: "ride" },
-    { id: "hippogriff",   name: "フライト・オブ・ザ・ヒッポグリフ", nameEn: "Flight of the Hippogriff", x: 819, y: 1228, wait: 40, duration: 2, kind: "ride" },
-    { id: "snoopy_fly",   name: "スヌーピーのフライング・エース・アドベンチャー", nameEn: "Snoopy's Flying Ace Adventure", x: 836, y: 968, wait: 30, duration: 3, kind: "ride" },
-    { id: "flying_snoopy",name: "フライング・スヌーピー", nameEn: "The Flying Snoopy", x: 884, y: 909, wait: 25, duration: 2, kind: "ride" },
-    { id: "waterworld",   name: "ウォーターワールド", nameEn: "WaterWorld", x: 469, y: 964, wait: 30, duration: 20, kind: "ride" },
-    { id: "jaws",         name: "ジョーズ", nameEn: "JAWS", x: 776, y: 808, wait: 35, duration: 7, kind: "ride" },
-    { id: "jurassic_ride",name: "ジュラシック・パーク・ザ・ライド", nameEn: "Jurassic Park - The Ride", x: 596, y: 476, wait: 45, duration: 7, kind: "ride" },
-    { id: "flying_dino",  name: "ザ・フライング・ダイナソー", nameEn: "The Flying Dinosaur", x: 615, y: 447, wait: 65, duration: 3, kind: "ride" },
-    { id: "minion_evil",  name: "ミニオン・ハチャメチャ・ミッション ～大悪党への道～", nameEn: "Illumination's Villain-Con Minion Blast", x: 883, y: 386, wait: 40, duration: 5, kind: "ride" },
-    { id: "minion_ride",  name: "ミニオン・ハチャメチャ・ライド", nameEn: "Despicable Me Minion Mayhem", x: 851, y: 220, wait: 50, duration: 5, kind: "ride" },
-    { id: "sadako",       name: "貞子の呪い ～ダーク・ホラー・ライド～", nameEn: "Sadako's Curse: Dark Horror Ride", x: 1324, y: 610, wait: 45, duration: 5, kind: "ride" },
-    { id: "sailor_moon",  name: "美少女戦士セーラームーン・ザ・ミラクル 4-D", nameEn: "Pretty Guardian Sailor Moon: The Miracle 4-D", x: 1281, y: 789, wait: 40, duration: 20, kind: "ride" },
-    { id: "hollywood_dream", name: "ハリウッド・ドリーム・ザ・ライド", nameEn: "Hollywood Dream - The Ride", x: 1085, y: 873, wait: 60, duration: 3, kind: "ride" },
-    { id: "conan_4d",     name: "名探偵コナン 4-D", nameEn: "Detective Conan 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride" },
-    { id: "curious_george",name: "おさるのジョージ", nameEn: "Playing with Curious George", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride" },
+    { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", nameEn: "Donkey Kong Mine-Cart Madness", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride", category: "ride" },
+    { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", nameEn: "Mario Kart: Koopa's Challenge", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride", category: "ride" },
+    { id: "hp_forbidden", name: "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー", nameEn: "Harry Potter and the Forbidden Journey", x: 766, y: 1261, wait: 60, duration: 5, kind: "ride", category: "ride" },
+    { id: "hippogriff",   name: "フライト・オブ・ザ・ヒッポグリフ", nameEn: "Flight of the Hippogriff", x: 819, y: 1228, wait: 40, duration: 2, kind: "ride", category: "ride" },
+    { id: "snoopy_fly",   name: "スヌーピーのフライング・エース・アドベンチャー", nameEn: "Snoopy's Flying Ace Adventure", x: 836, y: 968, wait: 30, duration: 3, kind: "ride", category: "ride" },
+    { id: "flying_snoopy",name: "フライング・スヌーピー", nameEn: "The Flying Snoopy", x: 884, y: 909, wait: 25, duration: 2, kind: "ride", category: "ride" },
+    { id: "waterworld",   name: "ウォーターワールド", nameEn: "WaterWorld", x: 469, y: 964, wait: 30, duration: 20, kind: "ride", category: "ride" },
+    { id: "jaws",         name: "ジョーズ", nameEn: "JAWS", x: 776, y: 808, wait: 35, duration: 7, kind: "ride", category: "ride" },
+    { id: "jurassic_ride",name: "ジュラシック・パーク・ザ・ライド", nameEn: "Jurassic Park - The Ride", x: 596, y: 476, wait: 45, duration: 7, kind: "ride", category: "ride" },
+    { id: "flying_dino",  name: "ザ・フライング・ダイナソー", nameEn: "The Flying Dinosaur", x: 615, y: 447, wait: 65, duration: 3, kind: "ride", category: "ride" },
+    { id: "minion_evil",  name: "ミニオン・ハチャメチャ・ミッション ～大悪党への道～", nameEn: "Illumination's Villain-Con Minion Blast", x: 883, y: 386, wait: 40, duration: 5, kind: "ride", category: "ride" },
+    { id: "minion_ride",  name: "ミニオン・ハチャメチャ・ライド", nameEn: "Despicable Me Minion Mayhem", x: 851, y: 220, wait: 50, duration: 5, kind: "ride", category: "ride" },
+    { id: "sadako",       name: "貞子の呪い ～ダーク・ホラー・ライド～", nameEn: "Sadako's Curse: Dark Horror Ride", x: 1324, y: 610, wait: 45, duration: 5, kind: "ride", category: "ride" },
+    { id: "sailor_moon",  name: "美少女戦士セーラームーン・ザ・ミラクル 4-D", nameEn: "Pretty Guardian Sailor Moon: The Miracle 4-D", x: 1281, y: 789, wait: 40, duration: 20, kind: "ride", category: "ride" },
+    { id: "hollywood_dream", name: "ハリウッド・ドリーム・ザ・ライド", nameEn: "Hollywood Dream - The Ride", x: 1085, y: 873, wait: 60, duration: 3, kind: "ride", category: "ride" },
+    { id: "conan_4d",     name: "名探偵コナン 4-D", nameEn: "Detective Conan 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride", category: "ride" },
+    { id: "curious_george",name: "おさるのジョージ", nameEn: "Playing with Curious George", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride", category: "ride" },
 
-    { id: "lost_world_rest", name: "ロストワールド・レストラン", nameEn: "Lost World Restaurant", x: 507, y: 646, wait: 0, duration: 0, kind: "poi" },
-    { id: "discovery_rest",  name: "ディスカバリー・レストラン", nameEn: "Discovery Restaurant", x: 637, y: 599, wait: 0, duration: 0, kind: "poi" },
-    { id: "happiness_cafe",  name: "ハピネス・カフェ", nameEn: "Happiness Cafe", x: 898, y: 403, wait: 0, duration: 0, kind: "poi" },
-    { id: "saido",           name: "サイドー", nameEn: "SAIDO", x: 924, y: 412, wait: 0, duration: 0, kind: "poi" },
-    { id: "studio_stars",    name: "スタジオ・スターズ・レストラン", nameEn: "Studio Stars Restaurant", x: 1163, y: 565, wait: 0, duration: 0, kind: "poi" },
-    { id: "three_broom",     name: "三本の箒", nameEn: "Three Broomsticks", x: 691, y: 1089, wait: 0, duration: 0, kind: "poi" },
+    { id: "dk_country",   name: "ドンキーコング・カントリー", nameEn: "Donkey Kong Country", x: 610, y: 1250, wait: 0, duration: 0, kind: "poi", category: "area" },
+    { id: "nintendo_area",name: "スーパー・ニンテンドー・ワールド", nameEn: "SUPER NINTENDO WORLD", x: 530, y: 1120, wait: 0, duration: 0, kind: "poi", category: "area" },
 
-    { id: "dk_country",   name: "ドンキーコング・カントリー", nameEn: "Donkey Kong Country", x: 610, y: 1250, wait: 0, duration: 0, kind: "poi" },
-    { id: "nintendo_area",name: "スーパー・ニンテンドー・ワールド", nameEn: "SUPER NINTENDO WORLD", x: 530, y: 1120, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", nameEn: "Restroom (Nintendo)", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", nameEn: "Restroom (Harry Potter 1)", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", nameEn: "Restroom (Harry Potter 2)", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_snoopy",name: "トイレ（スヌーピー付近）", nameEn: "Restroom (Snoopy)", x: 984, y: 976, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_ww",    name: "トイレ（ウォーターワールド付近）", nameEn: "Restroom (WaterWorld)", x: 531, y: 896, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_dino",  name: "トイレ（ダイナソー付近）", nameEn: "Restroom (Jurassic Park)", x: 665, y: 334, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_jp_1",  name: "トイレ（ディスカバリー付近）", nameEn: "Restroom (Discovery)", x: 628, y: 577, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_minion",name: "トイレ（ミニオン付近）", nameEn: "Restroom (Minion Park)", x: 908, y: 341, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_sadako",name: "トイレ（貞子付近）", nameEn: "Restroom (Space Fantasy)", x: 1295, y: 534, wait: 0, duration: 0, kind: "poi" },
-    { id: "toilet_sailor",name: "トイレ（シネマ4-D付近）", nameEn: "Restroom (Cinema 4-D)", x: 1215, y: 763, wait: 0, duration: 0, kind: "poi" }
+    { id: "lost_world_rest", name: "ロストワールド・レストラン", nameEn: "Lost World Restaurant", x: 507, y: 646, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
+    { id: "discovery_rest",  name: "ディスカバリー・レストラン", nameEn: "Discovery Restaurant", x: 637, y: 599, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
+    { id: "happiness_cafe",  name: "ハピネス・カフェ", nameEn: "Happiness Cafe", x: 898, y: 403, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
+    { id: "saido",           name: "サイドー", nameEn: "SAIDO", x: 924, y: 412, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
+    { id: "studio_stars",    name: "スタジオ・スターズ・レストラン", nameEn: "Studio Stars Restaurant", x: 1163, y: 565, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
+    { id: "three_broom",     name: "三本の箒", nameEn: "Three Broomsticks", x: 691, y: 1089, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
+
+    { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", nameEn: "Restroom (Nintendo)", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", nameEn: "Restroom (Harry Potter 1)", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", nameEn: "Restroom (Harry Potter 2)", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_snoopy",name: "トイレ（スヌーピー付近）", nameEn: "Restroom (Snoopy)", x: 984, y: 976, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_ww",    name: "トイレ（ウォーターワールド付近）", nameEn: "Restroom (WaterWorld)", x: 531, y: 896, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_dino",  name: "トイレ（ダイナソー付近）", nameEn: "Restroom (Jurassic Park)", x: 665, y: 334, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_jp_1",  name: "トイレ（ディスカバリー付近）", nameEn: "Restroom (Discovery)", x: 628, y: 577, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_minion",name: "トイレ（ミニオン付近）", nameEn: "Restroom (Minion Park)", x: 908, y: 341, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_sadako",name: "トイレ（貞子付近）", nameEn: "Restroom (Space Fantasy)", x: 1295, y: 534, wait: 0, duration: 0, kind: "poi", category: "toilet" },
+    { id: "toilet_sailor",name: "トイレ（シネマ4-D付近）", nameEn: "Restroom (Cinema 4-D)", x: 1215, y: 763, wait: 0, duration: 0, kind: "poi", category: "toilet" }
   ];
 
   const DEFAULT_WAITS = Object.fromEntries(SPOTS.map(s => [s.id, s.wait]));
@@ -677,6 +725,12 @@
     document.getElementById("uiWaitEditTitle").textContent = tr.waitEditTitle;
     document.getElementById("btnResetWaits").textContent = tr.resetWaits;
     document.getElementById("uiPickerTitle").textContent = tr.pickerTitle;
+    document.getElementById("legendRow").innerHTML = `
+      <span class="legend-item"><span class="legend-dot" style="background:#7dd3fc;"></span>${tr.legendRide}</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#fcd34d;"></span>${tr.legendRestaurant}</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#6ee7b7;"></span>${tr.legendToilet}</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#d8b4fe;"></span>${tr.legendArea}</span>
+    `;
     document.getElementById("uiCredit").textContent = tr.credit;
 
     const startSel = document.getElementById("startPreset");
@@ -944,8 +998,9 @@
     chipsEl.innerHTML = "";
     SPOTS.forEach(s => {
       const sel = selectedIds.includes(s.id);
+      const catClass = `cat-${s.category || (s.kind === "ride" ? "ride" : "area")}`;
       const b = document.createElement("button");
-      b.className = `pick-chip ${sel ? "selected" : ""}`;
+      b.className = `pick-chip ${catClass} ${sel ? "selected" : ""}`;
       b.textContent = `${sel ? "✓ " : "+ "}${spotName(s)}`;
       b.onclick = () => toggleSpot(s.id);
       chipsEl.appendChild(b);
