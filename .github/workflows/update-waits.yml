@@ -25,43 +25,60 @@ jobs:
           import json, os, urllib.request
           from datetime import datetime, timezone, timedelta
 
-          url = os.environ.get("WAIT_API_URL", "").strip()
-          out_path = "wait-times.json"
-
-          if not url:
-              print("WAIT_API_URL is not set; keeping existing wait-times.json")
-              raise SystemExit(0)
-
+          path = "wait-times.json"
           try:
-              req = urllib.request.Request(url, headers={"User-Agent": "o16sun-usj-updater/1.0"})
-              with urllib.request.urlopen(req, timeout=15) as resp:
-                  payload = json.loads(resp.read().decode("utf-8"))
+              with open(path, "r", encoding="utf-8") as f:
+                  current = json.load(f)
+          except Exception:
+              current = {"updated_at": "", "source": "fallback", "waits": {}}
 
-              waits = payload.get("waits") if isinstance(payload, dict) else None
-              if not isinstance(waits, dict) or not waits:
-                  raise ValueError("Unexpected payload format")
+          allowed_ids = [
+              "dk_mine_cart", "mario_kart", "yoshi_adventure", "hp_forbidden",
+              "hippogriff", "waterworld", "jaws", "jurassic_ride", "flying_dino",
+              "minion_evil", "minion_ride", "sadako", "sailor_moon",
+              "hollywood_dream", "hollywood_backdrop", "conan_4d", "curious_george"
+          ]
 
-              jst = timezone(timedelta(hours=9))
-              out = {
-                  "updatedAt": datetime.now(jst).isoformat(),
-                  "waits": waits,
-              }
-              with open(out_path, "w", encoding="utf-8") as f:
-                  json.dump(out, f, ensure_ascii=False, indent=2)
-                  f.write("\n")
-              print(f"Updated {len(waits)} waits")
-          except Exception as e:
-              print(f"Fetch failed ({e}); keeping previous wait-times.json")
+          waits = {k: v for k, v in current.get("waits", {}).items() if k in allowed_ids}
+          url = (os.environ.get("WAIT_API_URL") or "").strip()
+          source = current.get("source", "fallback")
+
+          if url:
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "o16sun-usj-updater/1.0"})
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      payload = json.loads(resp.read().decode("utf-8"))
+                  raw_waits = payload.get("waits", payload) if isinstance(payload, dict) else {}
+                  if isinstance(raw_waits, dict):
+                      for k in allowed_ids:
+                          v = raw_waits.get(k)
+                          if isinstance(v, dict):
+                              v = v.get("wait")
+                          if isinstance(v, (int, float)):
+                              waits[k] = max(0, min(300, int(round(v))))
+                      source = "WAIT_API_URL"
+              except Exception as e:
+                  print(f"Fetch skipped/failed: {e}")
+
+          jst = timezone(timedelta(hours=9))
+          out = {
+              "updated_at": datetime.now(jst).isoformat(timespec="seconds"),
+              "source": source,
+              "waits": waits
+          }
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(out, f, ensure_ascii=False, indent=2)
+              f.write("\n")
           PY
 
       - name: Commit if changed
         run: |
-          if git diff --quiet wait-times.json; then
-            echo "No changes"
+          if git diff --quiet -- wait-times.json; then
+            echo "No changes in wait-times.json"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add wait-times.json
-          git commit -m "chore: update wait-times.json"
+          git commit -m "chore: update USJ wait times (15m schedule)"
           git push
