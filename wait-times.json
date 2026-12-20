@@ -1,5 +1,22 @@
 {
-  "updatedAt": "2026-12-20 14:42 JST",
-  "source": "fallback",
-  "waits": {}
+  "updatedAt": "2026-12-20T17:15:00+09:00",
+  "waits": {
+    "dk_mine_cart": 95,
+    "mario_kart": 75,
+    "hp_forbidden": 60,
+    "hippogriff": 40,
+    "snoopy_fly": 30,
+    "flying_snoopy": 25,
+    "waterworld": 30,
+    "jaws": 35,
+    "jurassic_ride": 45,
+    "flying_dino": 65,
+    "minion_evil": 40,
+    "minion_ride": 50,
+    "sadako": 45,
+    "sailor_moon": 40,
+    "hollywood_dream": 60,
+    "conan_4d": 35,
+    "curious_george": 25
+  }
 }
