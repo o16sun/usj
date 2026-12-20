@@ -570,18 +570,19 @@
     station:       { x: 1800, y: 1116 },
 
     nintendo_area: { x: 530,  y: 1120 }, mario_kart:    { x: 468,  y: 1194 },
+    yoshi_adventure:{ x: 536, y: 1170 },
     dk_country:    { x: 610,  y: 1250 }, dk_mine_cart:  { x: 575,  y: 1360 },
     toilet_nint:   { x: 606,  y: 1176 }, hp_forbidden:  { x: 766,  y: 1261 },
     toilet_hp_1:   { x: 827,  y: 1295 }, toilet_hp_2:   { x: 711,  y: 1104 },
-    snoopy_fly:    { x: 836,  y: 968 },  flying_snoopy: { x: 884,  y: 909 },
-    toilet_snoopy: { x: 984,  y: 976 },  waterworld:    { x: 469,  y: 964 },
+    waterworld:    { x: 469,  y: 964 },
     toilet_ww:     { x: 531,  y: 896 },  jaws:          { x: 776,  y: 808 },
     jurassic_ride: { x: 596,  y: 476 },  flying_dino:   { x: 615,  y: 447 },
     toilet_dino:   { x: 665,  y: 334 },  minion_evil:   { x: 883,  y: 386 },
     minion_ride:   { x: 851,  y: 220 },  conan_4d:      { x: 1235, y: 521 },
     curious_george:{ x: 1154, y: 694 },
     sadako:        { x: 1324, y: 610 },  sailor_moon:   { x: 1281, y: 789 },
-    hollywood_dream:{ x: 1085, y: 873 }, hippogriff:    { x: 819,  y: 1228 },
+    hollywood_dream:{ x: 1085, y: 873 }, hollywood_backdrop:{ x: 1085, y: 873 },
+    hippogriff:    { x: 819,  y: 1228 },
     lost_world_rest:{ x: 507, y: 646 },  discovery_rest:{ x: 637,  y: 599 },
     happiness_cafe:{ x: 898,  y: 403 },  saido:         { x: 924,  y: 412 },
     studio_stars:  { x: 1163, y: 565 },  three_broom:   { x: 691,  y: 1089 },
@@ -589,7 +590,6 @@
     toilet_sadako: { x: 1295, y: 534 },  toilet_sailor: { x: 1215, y: 763 }
   };
 
-  // 斜め横断ショートカット（ラグーン・建物横切り）を抑えた通路グラフ
   const EDGES = [
     ["entrance", "path_1"], ["path_1", "path_2"], ["path_2", "path_3"], ["path_3", "path_4"],
     ["path_4", "path_5"], ["path_5", "path_6"], ["path_6", "path_7"], ["path_7", "path_8"],
@@ -640,6 +640,7 @@
     ["jp_66", "sadako"],
     ["jp_72", "sailor_moon"],
     ["path_5", "hollywood_dream"],
+    ["path_5", "hollywood_backdrop"],
     ["jp_100", "hippogriff"],
     ["jp_5", "lost_world_rest"],
     ["jp_10", "discovery_rest"],
@@ -654,29 +655,26 @@
     ["path_3", "curious_george"],
     ["jp_74", "curious_george"],
     ["path_13", "jaws"],
-    ["jp_14", "jurassic_ride"],
+    ["path_14", "jurassic_ride"],
     ["jp_20", "flying_dino"],
     ["jp_26", "toilet_dino"],
     ["jp_32", "minion_evil"],
     ["path_19", "toilet_ww"],
     ["nintendo_area", "toilet_nint"],
     ["nintendo_area", "mario_kart"],
+    ["nintendo_area", "yoshi_adventure"],
     ["mario_kart", "dk_country"],
     ["dk_country", "dk_mine_cart"],
     ["path_27", "toilet_hp_2"],
-    ["path_28", "hp_forbidden"],
-    ["jp_89", "snoopy_fly"],
-    ["jp_82", "flying_snoopy"],
-    ["jp_96", "toilet_snoopy"]
+    ["path_28", "hp_forbidden"]
   ];
 
   let SPOTS = [
     { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", nameEn: "Donkey Kong Mine-Cart Madness", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride", category: "ride" },
     { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", nameEn: "Mario Kart: Koopa's Challenge", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride", category: "ride" },
+    { id: "yoshi_adventure", name: "ヨッシー・アドベンチャー", nameEn: "Yoshi's Adventure", x: 536, y: 1170, wait: 55, duration: 5, kind: "ride", category: "ride" },
     { id: "hp_forbidden", name: "ハリー・ポッター・アンド・ザ・フォービドゥン・ジャーニー", nameEn: "Harry Potter and the Forbidden Journey", x: 766, y: 1261, wait: 60, duration: 5, kind: "ride", category: "ride" },
     { id: "hippogriff",   name: "フライト・オブ・ザ・ヒッポグリフ", nameEn: "Flight of the Hippogriff", x: 819, y: 1228, wait: 40, duration: 2, kind: "ride", category: "ride" },
-    { id: "snoopy_fly",   name: "スヌーピーのフライング・エース・アドベンチャー", nameEn: "Snoopy's Flying Ace Adventure", x: 836, y: 968, wait: 30, duration: 3, kind: "ride", category: "ride" },
-    { id: "flying_snoopy",name: "フライング・スヌーピー", nameEn: "The Flying Snoopy", x: 884, y: 909, wait: 25, duration: 2, kind: "ride", category: "ride" },
     { id: "waterworld",   name: "ウォーターワールド", nameEn: "WaterWorld", x: 469, y: 964, wait: 30, duration: 20, kind: "ride", category: "ride" },
     { id: "jaws",         name: "ジョーズ", nameEn: "JAWS", x: 776, y: 808, wait: 35, duration: 7, kind: "ride", category: "ride" },
     { id: "jurassic_ride",name: "ジュラシック・パーク・ザ・ライド", nameEn: "Jurassic Park - The Ride", x: 596, y: 476, wait: 45, duration: 7, kind: "ride", category: "ride" },
@@ -686,6 +684,7 @@
     { id: "sadako",       name: "貞子の呪い ～ダーク・ホラー・ライド～", nameEn: "Sadako's Curse: Dark Horror Ride", x: 1324, y: 610, wait: 45, duration: 5, kind: "ride", category: "ride" },
     { id: "sailor_moon",  name: "美少女戦士セーラームーン・ザ・ミラクル 4-D", nameEn: "Pretty Guardian Sailor Moon: The Miracle 4-D", x: 1281, y: 789, wait: 40, duration: 20, kind: "ride", category: "ride" },
     { id: "hollywood_dream", name: "ハリウッド・ドリーム・ザ・ライド", nameEn: "Hollywood Dream - The Ride", x: 1085, y: 873, wait: 60, duration: 3, kind: "ride", category: "ride" },
+    { id: "hollywood_backdrop", name: "ハリウッド・ドリーム・ザ・ライド ～バックドロップ～", nameEn: "Hollywood Dream - The Ride: Backdrop", x: 1085, y: 873, wait: 65, duration: 3, kind: "ride", category: "ride" },
     { id: "conan_4d",     name: "名探偵コナン 4-D", nameEn: "Detective Conan 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride", category: "ride" },
     { id: "curious_george",name: "おさるのジョージ", nameEn: "Playing with Curious George", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride", category: "ride" },
 
@@ -702,7 +701,6 @@
     { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", nameEn: "Restroom (Nintendo)", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi", category: "toilet" },
     { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", nameEn: "Restroom (Harry Potter 1)", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi", category: "toilet" },
     { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", nameEn: "Restroom (Harry Potter 2)", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi", category: "toilet" },
-    { id: "toilet_snoopy",name: "トイレ（スヌーピー付近）", nameEn: "Restroom (Snoopy)", x: 984, y: 976, wait: 0, duration: 0, kind: "poi", category: "toilet" },
     { id: "toilet_ww",    name: "トイレ（ウォーターワールド付近）", nameEn: "Restroom (WaterWorld)", x: 531, y: 896, wait: 0, duration: 0, kind: "poi", category: "toilet" },
     { id: "toilet_dino",  name: "トイレ（ダイナソー付近）", nameEn: "Restroom (Jurassic Park)", x: 665, y: 334, wait: 0, duration: 0, kind: "poi", category: "toilet" },
     { id: "toilet_jp_1",  name: "トイレ（ディスカバリー付近）", nameEn: "Restroom (Discovery)", x: 628, y: 577, wait: 0, duration: 0, kind: "poi", category: "toilet" },
@@ -713,7 +711,7 @@
 
   const DEFAULT_WAITS = Object.fromEntries(SPOTS.map(s => [s.id, s.wait]));
 
-  let selectedIds = ["dk_mine_cart", "mario_kart", "hp_forbidden", "jaws"];
+  let selectedIds = ["dk_mine_cart", "mario_kart", "yoshi_adventure", "hp_forbidden", "jaws"];
   let currentStartKey = "entrance";
   let currentPos = { ...START_PRESETS.entrance };
   let extraWalkBufferMin = 2;
