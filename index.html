@@ -261,10 +261,33 @@
       color: #e9d5ff;
       border-color: rgba(216, 180, 254, 0.45);
     }
-    .pick-chip.selected {
-      box-shadow: inset 0 0 0 1.5px #ffffff;
+    .pick-chip.cat-ride.selected {
+      background: #0369a1;
+      color: #f0f9ff;
+      border-color: #7dd3fc;
       font-weight: 700;
-      filter: brightness(1.22);
+      box-shadow: inset 0 0 0 1px #ffffff;
+    }
+    .pick-chip.cat-restaurant.selected {
+      background: #b45309;
+      color: #fffbeb;
+      border-color: #fcd34d;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px #ffffff;
+    }
+    .pick-chip.cat-toilet.selected {
+      background: #047857;
+      color: #ecfdf5;
+      border-color: #6ee7b7;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px #ffffff;
+    }
+    .pick-chip.cat-area.selected {
+      background: #6d28d9;
+      color: #f5f3ff;
+      border-color: #d8b4fe;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px #ffffff;
     }
     .credit-note { font-size: 10px; color: var(--muted); margin-top: 8px; }
   </style>
@@ -566,11 +589,12 @@
     toilet_sadako: { x: 1295, y: 534 },  toilet_sailor: { x: 1215, y: 763 }
   };
 
+  // 斜め横断ショートカット（ラグーン・建物横切り）を抑えた通路グラフ
   const EDGES = [
     ["entrance", "path_1"], ["path_1", "path_2"], ["path_2", "path_3"], ["path_3", "path_4"],
     ["path_4", "path_5"], ["path_5", "path_6"], ["path_6", "path_7"], ["path_7", "path_8"],
-    ["path_8", "path_9"], ["path_9", "path_10"], ["jp_48", "conan_4d"],
-    ["path_9", "path_11"], ["path_11", "path_12"], ["path_12", "path_13"], ["path_13", "path_14"],
+    ["path_8", "path_9"], ["jp_48", "conan_4d"],
+    ["path_9", "path_11"], ["path_11", "path_12"], ["path_13", "path_14"],
     ["path_14", "path_15"], ["path_15", "path_16"], ["path_16", "path_17"], ["path_17", "path_18"],
     ["path_18", "path_19"], ["path_19", "waterworld"], ["path_18", "path_20"], ["path_20", "path_21"],
     ["path_21", "nintendo_area"], ["path_12", "path_22"], ["path_22", "path_23"], ["path_23", "path_24"],
@@ -597,7 +621,7 @@
     ["jp_66", "jp_67"], ["jp_67", "jp_68"], ["jp_65", "jp_69"], ["jp_69", "jp_70"],
     ["jp_70", "jp_71"], ["jp_71", "jp_72"], ["jp_72", "path_4"], ["jp_64", "jp_73"],
     ["jp_73", "jp_74"], ["jp_74", "jp_63"], ["jp_62", "jp_75"], ["jp_75", "jp_76"],
-    ["jp_76", "path_10"], ["jp_76", "path_11"], ["path_11", "jp_77"], ["jp_77", "jp_78"],
+    ["jp_76", "path_11"], ["path_11", "jp_77"], ["jp_77", "jp_78"],
     ["jp_78", "jp_79"], ["jp_79", "jp_80"], ["jp_80", "jp_81"], ["jp_81", "jp_82"],
     ["jp_82", "jp_83"], ["jp_83", "jp_84"], ["jp_84", "jp_85"], ["jp_85", "jp_86"],
     ["jp_86", "jp_87"], ["jp_87", "jp_88"], ["jp_88", "jp_89"], ["jp_89", "jp_90"],
@@ -630,7 +654,7 @@
     ["path_3", "curious_george"],
     ["jp_74", "curious_george"],
     ["path_13", "jaws"],
-    ["path_13", "jurassic_ride"],
+    ["jp_14", "jurassic_ride"],
     ["jp_20", "flying_dino"],
     ["jp_26", "toilet_dino"],
     ["jp_32", "minion_evil"],
@@ -646,7 +670,6 @@
     ["jp_96", "toilet_snoopy"]
   ];
 
-  // 並び順を「アトラクション → エリア → レストラン → トイレ」に整理（ドンキーとマリオの間にレストランを挟まない）
   let SPOTS = [
     { id: "dk_mine_cart", name: "ドンキーコング クレイジー・トロッコ", nameEn: "Donkey Kong Mine-Cart Madness", x: 575, y: 1360, wait: 95, duration: 4, kind: "ride", category: "ride" },
     { id: "mario_kart",   name: "マリオカート ～クッパの挑戦状～", nameEn: "Mario Kart: Koopa's Challenge", x: 468, y: 1194, wait: 75, duration: 5, kind: "ride", category: "ride" },
