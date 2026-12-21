@@ -55,9 +55,11 @@
     .btn-action {
       background: #0284c7; color: #fff; border: none; border-radius: 6px;
       padding: 4px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center;
     }
     .btn-lang { background: #7c3aed; }
     .btn-sync { background: #0d9488; }
+    .btn-official { background: #334155; }
     .btn-pick { background: #475569; }
     .btn-pick.active { background: var(--amber); color: #0f172a; }
 
@@ -93,6 +95,7 @@
       background: #1e293b;
       touch-action: none;
       min-height: 0;
+      overflow: hidden;
     }
     #map.picking-mode { cursor: crosshair; }
 
@@ -180,115 +183,38 @@
     .btn-done { background: #334155; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; font-size: 10.5px; cursor: pointer; }
     .btn-done:hover { background: var(--green); color: #052e16; }
 
-    .wait-editor {
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px dashed #334155;
-    }
-    .wait-editor-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .wait-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
-      gap: 5px;
-    }
+    .wait-editor { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #334155; }
+    .wait-editor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; color: var(--muted); }
+    .wait-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 5px; }
     .wait-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      padding: 4px 6px;
-      font-size: 10px;
-      gap: 4px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: #0f172a; border: 1px solid #334155; border-radius: 6px;
+      padding: 4px 6px; font-size: 10px; gap: 4px;
     }
-    .wait-row-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      flex: 1;
-    }
+    .wait-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
     .wait-input {
-      width: 48px;
-      background: #1e293b;
-      color: #fde68a;
-      border: 1px solid #475569;
-      border-radius: 4px;
-      padding: 2px 4px;
-      font-size: 10.5px;
-      text-align: right;
+      width: 48px; background: #1e293b; color: #fde68a; border: 1px solid #475569;
+      border-radius: 4px; padding: 2px 4px; font-size: 10.5px; text-align: right;
     }
 
     .picker-box { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #334155; }
-    .picker-head {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 6px; margin-bottom: 6px;
-    }
+    .picker-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
     .picker-title { font-size: 11px; color: var(--muted); }
     .legend-row { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: #cbd5e1; }
     .legend-item { display: inline-flex; align-items: center; gap: 4px; }
     .legend-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
 
     .picker-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-    .pick-chip {
-      border-radius: 6px; padding: 3px 7px; font-size: 10px; cursor: pointer;
-      border: 1px solid #475569; transition: transform 0.08s ease;
-    }
-    .pick-chip.cat-ride {
-      background: rgba(56, 189, 248, 0.14);
-      color: #bae6fd;
-      border-color: rgba(125, 211, 252, 0.45);
-    }
-    .pick-chip.cat-restaurant {
-      background: rgba(251, 191, 36, 0.15);
-      color: #fde68a;
-      border-color: rgba(252, 211, 77, 0.45);
-    }
-    .pick-chip.cat-toilet {
-      background: rgba(52, 211, 153, 0.14);
-      color: #a7f3d0;
-      border-color: rgba(110, 231, 183, 0.45);
-    }
-    .pick-chip.cat-area {
-      background: rgba(192, 132, 252, 0.14);
-      color: #e9d5ff;
-      border-color: rgba(216, 180, 254, 0.45);
-    }
-    .pick-chip.cat-ride.selected {
-      background: #0369a1;
-      color: #f0f9ff;
-      border-color: #7dd3fc;
-      font-weight: 700;
-      box-shadow: inset 0 0 0 1px #ffffff;
-    }
-    .pick-chip.cat-restaurant.selected {
-      background: #b45309;
-      color: #fffbeb;
-      border-color: #fcd34d;
-      font-weight: 700;
-      box-shadow: inset 0 0 0 1px #ffffff;
-    }
-    .pick-chip.cat-toilet.selected {
-      background: #047857;
-      color: #ecfdf5;
-      border-color: #6ee7b7;
-      font-weight: 700;
-      box-shadow: inset 0 0 0 1px #ffffff;
-    }
-    .pick-chip.cat-area.selected {
-      background: #6d28d9;
-      color: #f5f3ff;
-      border-color: #d8b4fe;
-      font-weight: 700;
-      box-shadow: inset 0 0 0 1px #ffffff;
-    }
+    .pick-chip { border-radius: 6px; padding: 3px 7px; font-size: 10px; cursor: pointer; border: 1px solid #475569; }
+    .pick-chip.cat-ride { background: rgba(56, 189, 248, 0.14); color: #bae6fd; border-color: rgba(125, 211, 252, 0.45); }
+    .pick-chip.cat-restaurant { background: rgba(251, 191, 36, 0.15); color: #fde68a; border-color: rgba(252, 211, 77, 0.45); }
+    .pick-chip.cat-toilet { background: rgba(52, 211, 153, 0.14); color: #a7f3d0; border-color: rgba(110, 231, 183, 0.45); }
+    .pick-chip.cat-area { background: rgba(192, 132, 252, 0.14); color: #e9d5ff; border-color: rgba(216, 180, 254, 0.45); }
+    .pick-chip.selected { font-weight: 700; box-shadow: inset 0 0 0 1px #ffffff; }
+    .pick-chip.cat-ride.selected { background: #0369a1; color: #f0f9ff; border-color: #7dd3fc; }
+    .pick-chip.cat-restaurant.selected { background: #b45309; color: #fffbeb; border-color: #fcd34d; }
+    .pick-chip.cat-toilet.selected { background: #047857; color: #ecfdf5; border-color: #6ee7b7; }
+    .pick-chip.cat-area.selected { background: #6d28d9; color: #f5f3ff; border-color: #d8b4fe; }
     .credit-note { font-size: 10px; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
@@ -304,6 +230,7 @@
       <div class="btn-group">
         <button class="btn-action btn-lang" id="btnLang" onclick="toggleLang()">🌐 EN</button>
         <button class="btn-action btn-sync" id="btnSync" onclick="syncWaitTimes(true)">🔄 待ち時間更新</button>
+        <a class="btn-action btn-official" id="btnOfficial" href="https://www.usj.co.jp/web/ja/jp/search-results/filtered?filters=usj.place_types;show,usj.place_types;ride" target="_blank" rel="noopener noreferrer">公式案内</a>
         <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
         <button class="btn-action" id="btnJson" onclick="copySpotsJson()">JSON出力</button>
       </div>
@@ -385,13 +312,15 @@
       badge: "航空写真ベース",
       langBtn: "🌐 EN",
       syncBtn: "🔄 待ち時間更新",
+      officialBtn: "公式案内",
       pickBtn: "🎯 座標取得",
       jsonBtn: "JSON出力",
       loadNote: "1,000人同時利用OK（静的配信＋端末計算）",
       waitDefault: "待ち時間: 手動/ローカル保存モード",
       waitReset: "待ち時間: 初期値に戻しました",
       waitManual: (name, num) => `待ち時間: 手動更新済み（${name}: ${num}分）`,
-      waitSynced: (src, n, time) => `待ち時間: ${src}で${n}件更新（${time}）`,
+      waitChanged: (src, chg, total, time) => `待ち時間: ${src}で${chg}件変更（${total}件確認・${time}）`,
+      waitSame: (src, total, time) => `待ち時間: ${src}確認済み（前回と数値は同じ・${total}件・${time}）`,
       coordHint: "画像をクリックすると x, y 座標が表示されます",
       copy: "コピー",
       summary: (c, t) => `攻略 <strong id="countSelected">${c}</strong>件 ／ 予測総所要 <strong id="totalTime">${t}</strong>`,
@@ -414,8 +343,9 @@
       rideDetail: (w, wt, d) => `徒歩約${w}分 ＋ 待ち${wt}分 ＋ 体験${d}分`,
       poiDetail: (w) => `徒歩約${w}分（立ち寄り・施設）`,
       credit: "出典：国土地理院",
-      alertSynced: "wait-times.json から最新の待ち時間を反映しました！",
-      alertNoJson: "リポジトリ内に wait-times.json が見つかりませんでした。下の「待ち時間クイック編集」から入力して保存できます。",
+      alertChanged: (chg, total) => `wait-times.json から ${chg}件の待ち時間を更新しました（全${total}件確認）。`,
+      alertSame: (total) => `wait-times.json を確認しましたが、前回と数値は同じでした（全${total}件）。`,
+      alertNoJson: "wait-times.json が見つかりませんでした。下の「待ち時間クイック編集」から入力して保存できます。",
       alertCopiedJson: "SPOTSをコピーしました！",
       fmtTime: (m) => {
         if (m < 60) return `${m}分`;
@@ -429,13 +359,15 @@
       badge: "Aerial Base",
       langBtn: "🌐 JP",
       syncBtn: "🔄 Update Waits",
+      officialBtn: "Official Info",
       pickBtn: "🎯 Pick Coords",
       jsonBtn: "Export JSON",
       loadNote: "Ready for 1,000+ users (Static CDN + Local Calc)",
       waitDefault: "Wait times: Local / manual mode",
       waitReset: "Wait times: Reset to defaults",
       waitManual: (name, num) => `Wait times: Updated (${name}: ${num}m)`,
-      waitSynced: (src, n, time) => `Wait times: ${n} updated from ${src} (${time})`,
+      waitChanged: (src, chg, total, time) => `Waits: ${chg} changed from ${src} (${total} checked, ${time})`,
+      waitSame: (src, total, time) => `Waits: Checked ${src} (no changes, ${total} checked, ${time})`,
       coordHint: "Tap the map to display x, y coordinates",
       copy: "Copy",
       summary: (c, t) => `Selected <strong id="countSelected">${c}</strong> ／ Est. Total <strong id="totalTime">${t}</strong>`,
@@ -458,7 +390,8 @@
       rideDetail: (w, wt, d) => `Walk ~${w}m + Wait ${wt}m + Ride ${d}m`,
       poiDetail: (w) => `Walk ~${w}m (Area / Facility)`,
       credit: "Source: Geospatial Information Authority of Japan (GSI)",
-      alertSynced: "Updated with wait-times.json!",
+      alertChanged: (chg, total) => `Updated ${chg} wait times from wait-times.json (${total} checked).`,
+      alertSame: (total) => `Checked wait-times.json: values are identical to previous (${total} checked).`,
       alertNoJson: "wait-times.json was not found. Use Quick Wait Time Edit below to save values locally.",
       alertCopiedJson: "Copied SPOTS JSON to clipboard!",
       fmtTime: (m) => {
@@ -474,35 +407,48 @@
 
   const map = L.map("map", {
     crs: L.CRS.Simple,
-    minZoom: -2.2,
-    maxZoom: 2.8,
+    minZoom: -1.8,
+    maxZoom: 2.6,
     zoomSnap: 0.25,
-    bounceAtZoomLimits: false
+    bounceAtZoomLimits: true
   });
 
   const IMAGE_URL = "./usj-base.jpg";
   let initialBounds = [[0, 0], [IMG_H, IMG_W]];
+  let imageOverlay = null;
+
+  function applyMapBoundsLock(fitNow = false) {
+    const padX = Math.round(IMG_W * 0.08);
+    const padY = Math.round(IMG_H * 0.08);
+    const maxBounds = [[-padY, -padX], [IMG_H + padY, IMG_W + padX]];
+    map.setMaxBounds(maxBounds);
+    map.options.maxBoundsViscosity = 1.0;
+    if (fitNow) {
+      map.fitBounds(initialBounds, { padding: [8, 8] });
+    } else {
+      map.panInsideBounds(initialBounds, { animate: false });
+    }
+  }
 
   const imgProbe = new Image();
   imgProbe.onload = () => {
     IMG_W = imgProbe.naturalWidth || IMG_W;
     IMG_H = imgProbe.naturalHeight || IMG_H;
     initialBounds = [[0, 0], [IMG_H, IMG_W]];
-    L.imageOverlay(IMAGE_URL, initialBounds).addTo(map);
-    map.fitBounds(initialBounds);
+    if (imageOverlay) map.removeLayer(imageOverlay);
+    imageOverlay = L.imageOverlay(IMAGE_URL, initialBounds).addTo(map);
+    applyMapBoundsLock(true);
     render();
   };
   imgProbe.onerror = () => {
     initialBounds = [[0, 0], [IMG_H, IMG_W]];
     L.rectangle(initialBounds, { color: "#38bdf8", weight: 2, fillOpacity: 0.12 }).addTo(map);
-    map.fitBounds(initialBounds);
+    applyMapBoundsLock(true);
     render();
   };
   imgProbe.src = IMAGE_URL;
 
-  function metersPerPx() {
-    return ESTIMATED_WIDTH_METERS / IMG_W;
-  }
+  function metersPerPx() { return ESTIMATED_WIDTH_METERS / IMG_W; }
 
   const START_PRESETS = {
     entrance: { id: "entrance", x: 1274, y: 1009, label: "園内入場口", labelEn: "Park Entrance" },
@@ -521,7 +467,6 @@
     path_22: { x: 835,  y: 839 }, path_23: { x: 790,  y: 882 }, path_24: { x: 774,  y: 952 },
     path_25: { x: 758,  y: 1010 }, path_26: { x: 701,  y: 1013 }, path_27: { x: 718,  y: 1094 },
     path_28: { x: 762,  y: 1148 }, path_29: { x: 774,  y: 1217 }, path_30: { x: 826,  y: 1280 },
-
     jp_1:  { x: 586, y: 697 },  jp_2:  { x: 578, y: 687 },  jp_3:  { x: 564, y: 668 },
     jp_4:  { x: 551, y: 656 },  jp_5:  { x: 534, y: 645 },  jp_6:  { x: 528, y: 638 },
     jp_7:  { x: 527, y: 623 },  jp_8:  { x: 540, y: 602 },  jp_9:  { x: 553, y: 590 },
@@ -556,117 +501,72 @@
     jp_94: { x: 936, y: 1057 }, jp_95: { x: 965, y: 1038 }, jp_96: { x: 991, y: 1024 },
     jp_97: { x: 1004, y: 1027 }, jp_98: { x: 872, y: 815 }, jp_99: { x: 805, y: 1274 },
     jp_100:{ x: 825, y: 1262 },
-
-    parking:       { x: 288,  y: 1153 }, park_rd_1:     { x: 398,  y: 1344 },
-    park_rd_2:     { x: 732,  y: 1456 }, park_rd_3:     { x: 747,  y: 1435 },
-    park_rd_4:     { x: 791,  y: 1492 }, park_rd_5:     { x: 837,  y: 1484 },
-    park_rd_6:     { x: 842,  y: 1462 }, park_rd_7:     { x: 876,  y: 1409 },
-    bus_taxi:      { x: 897,  y: 1361 }, park_rd_8:     { x: 928,  y: 1293 },
-    park_rd_9:     { x: 1028, y: 1273 }, park_rd_10:    { x: 1122, y: 1214 },
-    symbol_gate:   { x: 1192, y: 1120 }, ticket_1:      { x: 1250, y: 1068 },
-    ticket_2:      { x: 1328, y: 1062 }, entrance:      { x: 1274, y: 1009 },
-    train_path_1:  { x: 1418, y: 1110 }, train_path_2:  { x: 1533, y: 1151 },
-    train_path_3:  { x: 1626, y: 1178 }, train_path_4:  { x: 1696, y: 1185 },
-    station:       { x: 1800, y: 1116 },
-
-    nintendo_area: { x: 530,  y: 1120 }, mario_kart:    { x: 468,  y: 1194 },
-    yoshi_adventure:{ x: 536, y: 1170 },
-    dk_country:    { x: 610,  y: 1250 }, dk_mine_cart:  { x: 575,  y: 1360 },
-    toilet_nint:   { x: 606,  y: 1176 }, hp_forbidden:  { x: 766,  y: 1261 },
-    toilet_hp_1:   { x: 827,  y: 1295 }, toilet_hp_2:   { x: 711,  y: 1104 },
-    waterworld:    { x: 469,  y: 964 },
-    toilet_ww:     { x: 531,  y: 896 },  jaws:          { x: 776,  y: 808 },
-    jurassic_ride: { x: 596,  y: 476 },  flying_dino:   { x: 615,  y: 447 },
-    toilet_dino:   { x: 665,  y: 334 },  minion_evil:   { x: 883,  y: 386 },
-    minion_ride:   { x: 851,  y: 220 },  conan_4d:      { x: 1235, y: 521 },
-    curious_george:{ x: 1154, y: 694 },
-    sadako:        { x: 1324, y: 610 },  sailor_moon:   { x: 1281, y: 789 },
-    hollywood_dream:{ x: 1085, y: 873 }, hollywood_backdrop:{ x: 1085, y: 873 },
-    hippogriff:    { x: 819,  y: 1228 },
-    lost_world_rest:{ x: 507, y: 646 },  discovery_rest:{ x: 637,  y: 599 },
-    happiness_cafe:{ x: 898,  y: 403 },  saido:         { x: 924,  y: 412 },
-    studio_stars:  { x: 1163, y: 565 },  three_broom:   { x: 691,  y: 1089 },
-    toilet_jp_1:   { x: 628,  y: 577 },  toilet_minion: { x: 908,  y: 341 },
-    toilet_sadako: { x: 1295, y: 534 },  toilet_sailor: { x: 1215, y: 763 }
+    parking: { x: 288, y: 1153 }, park_rd_1: { x: 398, y: 1344 }, park_rd_2: { x: 732, y: 1456 },
+    park_rd_3: { x: 747, y: 1435 }, park_rd_4: { x: 791, y: 1492 }, park_rd_5: { x: 837, y: 1484 },
+    park_rd_6: { x: 842, y: 1462 }, park_rd_7: { x: 876, y: 1409 }, bus_taxi: { x: 897, y: 1361 },
+    park_rd_8: { x: 928, y: 1293 }, park_rd_9: { x: 1028, y: 1273 }, park_rd_10: { x: 1122, y: 1214 },
+    symbol_gate: { x: 1192, y: 1120 }, ticket_1: { x: 1250, y: 1068 }, ticket_2: { x: 1328, y: 1062 },
+    entrance: { x: 1274, y: 1009 }, train_path_1: { x: 1418, y: 1110 }, train_path_2: { x: 1533, y: 1151 },
+    train_path_3: { x: 1626, y: 1178 }, train_path_4: { x: 1696, y: 1185 }, station: { x: 1800, y: 1116 },
+    nintendo_area: { x: 530, y: 1120 }, mario_kart: { x: 468, y: 1194 }, yoshi_adventure: { x: 536, y: 1170 },
+    dk_country: { x: 610, y: 1250 }, dk_mine_cart: { x: 575, y: 1360 }, toilet_nint: { x: 606, y: 1176 },
+    hp_forbidden: { x: 766, y: 1261 }, toilet_hp_1: { x: 827, y: 1295 }, toilet_hp_2: { x: 711, y: 1104 },
+    waterworld: { x: 469, y: 964 }, toilet_ww: { x: 531, y: 896 }, jaws: { x: 776, y: 808 },
+    jurassic_ride: { x: 596, y: 476 }, flying_dino: { x: 615, y: 447 }, toilet_dino: { x: 665, y: 334 },
+    minion_evil: { x: 883, y: 386 }, minion_ride: { x: 851, y: 220 }, conan_4d: { x: 1235, y: 521 },
+    curious_george: { x: 1154, y: 694 }, sadako: { x: 1324, y: 610 }, sailor_moon: { x: 1281, y: 789 },
+    hollywood_dream: { x: 1085, y: 873 }, hollywood_backdrop: { x: 1085, y: 873 }, hippogriff: { x: 819, y: 1228 },
+    lost_world_rest: { x: 507, y: 646 }, discovery_rest: { x: 637, y: 599 }, happiness_cafe: { x: 898, y: 403 },
+    saido: { x: 924, y: 412 }, studio_stars: { x: 1163, y: 565 }, three_broom: { x: 691, y: 1089 },
+    toilet_jp_1: { x: 628, y: 577 }, toilet_minion: { x: 908, y: 341 }, toilet_sadako: { x: 1295, y: 534 },
+    toilet_sailor: { x: 1215, y: 763 }
   };
 
   const EDGES = [
     ["entrance", "path_1"], ["path_1", "path_2"], ["path_2", "path_3"], ["path_3", "path_4"],
     ["path_4", "path_5"], ["path_5", "path_6"], ["path_6", "path_7"], ["path_7", "path_8"],
-    ["path_8", "path_9"], ["jp_48", "conan_4d"],
-    ["path_9", "path_11"], ["path_11", "path_12"], ["path_13", "path_14"],
-    ["path_14", "path_15"], ["path_15", "path_16"], ["path_16", "path_17"], ["path_17", "path_18"],
-    ["path_18", "path_19"], ["path_19", "waterworld"], ["path_18", "path_20"], ["path_20", "path_21"],
-    ["path_21", "nintendo_area"], ["path_12", "path_22"], ["path_22", "path_23"], ["path_23", "path_24"],
-    ["path_24", "path_25"], ["path_25", "path_26"], ["path_26", "path_27"], ["path_27", "path_28"],
-    ["path_28", "path_29"], ["path_29", "path_30"], ["path_30", "toilet_hp_1"],
-
-    ["path_16", "jp_1"], ["jp_1", "jp_2"], ["jp_2", "jp_3"], ["jp_3", "jp_4"],
-    ["jp_4", "jp_5"], ["jp_5", "jp_6"], ["jp_6", "jp_7"], ["jp_7", "jp_8"],
-    ["jp_8", "jp_9"], ["jp_9", "jp_10"], ["jp_10", "jp_11"], ["jp_11", "jp_12"],
-    ["jp_12", "jp_13"], ["jp_13", "jp_14"], ["jp_14", "jp_15"], ["jp_12", "jp_16"],
-    ["jp_16", "jp_17"], ["jp_17", "jp_18"], ["jp_18", "jp_19"], ["jp_19", "jp_20"],
-    ["jp_20", "jp_21"], ["jp_21", "jp_22"], ["jp_22", "jp_23"], ["jp_23", "jp_24"],
-    ["jp_24", "jp_25"], ["jp_25", "jp_26"], ["jp_25", "jp_27"], ["jp_27", "jp_28"],
-    ["jp_28", "jp_29"], ["jp_29", "jp_30"], ["jp_30", "jp_31"], ["jp_31", "jp_32"],
-    ["jp_32", "jp_33"], ["jp_33", "jp_34"], ["jp_34", "jp_35"], ["jp_35", "minion_ride"],
-    ["jp_32", "jp_36"], ["jp_36", "jp_37"], ["jp_37", "jp_38"], ["jp_38", "jp_39"],
-    ["jp_39", "jp_40"], ["jp_40", "jp_41"], ["jp_41", "jp_42"], ["jp_42", "jp_43"],
-    ["jp_43", "jp_44"], ["jp_44", "jp_45"], ["jp_44", "jp_46"], ["jp_46", "jp_47"],
-    ["jp_47", "jp_48"], ["jp_48", "jp_49"], ["jp_49", "jp_50"], ["jp_50", "jp_51"],
-    ["jp_51", "jp_52"], ["jp_52", "jp_53"], ["jp_53", "jp_54"], ["jp_54", "jp_55"],
-    ["jp_55", "jp_56"], ["jp_56", "jp_57"], ["jp_57", "jp_58"], ["jp_58", "jp_38"],
-    ["jp_54", "jp_59"], ["jp_59", "jp_60"], ["jp_60", "jp_61"], ["jp_61", "jp_62"],
-    ["jp_62", "jp_63"], ["jp_63", "jp_64"], ["jp_64", "jp_65"], ["jp_65", "jp_66"],
-    ["jp_66", "jp_67"], ["jp_67", "jp_68"], ["jp_65", "jp_69"], ["jp_69", "jp_70"],
-    ["jp_70", "jp_71"], ["jp_71", "jp_72"], ["jp_72", "path_4"], ["jp_64", "jp_73"],
-    ["jp_73", "jp_74"], ["jp_74", "jp_63"], ["jp_62", "jp_75"], ["jp_75", "jp_76"],
-    ["jp_76", "path_11"], ["path_11", "jp_77"], ["jp_77", "jp_78"],
-    ["jp_78", "jp_79"], ["jp_79", "jp_80"], ["jp_80", "jp_81"], ["jp_81", "jp_82"],
-    ["jp_82", "jp_83"], ["jp_83", "jp_84"], ["jp_84", "jp_85"], ["jp_85", "jp_86"],
-    ["jp_86", "jp_87"], ["jp_87", "jp_88"], ["jp_88", "jp_89"], ["jp_89", "jp_90"],
-    ["jp_90", "jp_91"], ["jp_91", "jp_92"], ["jp_92", "jp_93"], ["jp_93", "jp_94"],
-    ["jp_94", "jp_95"], ["jp_95", "jp_96"], ["jp_96", "jp_97"], ["jp_78", "jp_98"],
-    ["jp_98", "path_12"], ["path_29", "jp_99"], ["jp_99", "jp_100"], ["jp_100", "path_30"],
-
-    ["parking", "park_rd_1"], ["park_rd_1", "park_rd_2"], ["park_rd_2", "park_rd_3"],
-    ["park_rd_3", "park_rd_4"], ["park_rd_4", "park_rd_5"], ["park_rd_5", "park_rd_6"],
-    ["park_rd_6", "park_rd_7"], ["park_rd_7", "bus_taxi"], ["bus_taxi", "park_rd_8"],
-    ["park_rd_8", "park_rd_9"], ["park_rd_9", "park_rd_10"], ["park_rd_10", "symbol_gate"],
-    ["symbol_gate", "ticket_1"], ["ticket_1", "ticket_2"], ["ticket_1", "entrance"],
-    ["ticket_2", "entrance"], ["ticket_2", "train_path_1"], ["train_path_1", "train_path_2"],
-    ["train_path_2", "train_path_3"], ["train_path_3", "train_path_4"], ["train_path_4", "station"],
-
-    ["jp_66", "sadako"],
-    ["jp_72", "sailor_moon"],
-    ["path_5", "hollywood_dream"],
-    ["path_5", "hollywood_backdrop"],
-    ["jp_100", "hippogriff"],
-    ["jp_5", "lost_world_rest"],
-    ["jp_10", "discovery_rest"],
-    ["jp_32", "happiness_cafe"],
-    ["jp_32", "saido"],
-    ["jp_49", "studio_stars"],
-    ["path_27", "three_broom"],
-    ["jp_10", "toilet_jp_1"],
-    ["jp_33", "toilet_minion"],
-    ["jp_67", "toilet_sadako"],
-    ["jp_71", "toilet_sailor"],
-    ["path_3", "curious_george"],
-    ["jp_74", "curious_george"],
-    ["path_13", "jaws"],
-    ["path_14", "jurassic_ride"],
-    ["jp_20", "flying_dino"],
-    ["jp_26", "toilet_dino"],
-    ["jp_32", "minion_evil"],
-    ["path_19", "toilet_ww"],
-    ["nintendo_area", "toilet_nint"],
-    ["nintendo_area", "mario_kart"],
-    ["nintendo_area", "yoshi_adventure"],
-    ["mario_kart", "dk_country"],
-    ["dk_country", "dk_mine_cart"],
-    ["path_27", "toilet_hp_2"],
-    ["path_28", "hp_forbidden"]
+    ["path_8", "path_9"], ["jp_48", "conan_4d"], ["path_9", "path_11"], ["path_11", "path_12"],
+    ["path_13", "path_14"], ["path_14", "path_15"], ["path_15", "path_16"], ["path_16", "path_17"],
+    ["path_17", "path_18"], ["path_18", "path_19"], ["path_19", "waterworld"], ["path_18", "path_20"],
+    ["path_20", "path_21"], ["path_21", "nintendo_area"], ["path_12", "path_22"], ["path_22", "path_23"],
+    ["path_23", "path_24"], ["path_24", "path_25"], ["path_25", "path_26"], ["path_26", "path_27"],
+    ["path_27", "path_28"], ["path_28", "path_29"], ["path_29", "path_30"], ["path_30", "toilet_hp_1"],
+    ["path_16", "jp_1"], ["jp_1", "jp_2"], ["jp_2", "jp_3"], ["jp_3", "jp_4"], ["jp_4", "jp_5"],
+    ["jp_5", "jp_6"], ["jp_6", "jp_7"], ["jp_7", "jp_8"], ["jp_8", "jp_9"], ["jp_9", "jp_10"],
+    ["jp_10", "jp_11"], ["jp_11", "jp_12"], ["jp_12", "jp_13"], ["jp_13", "jp_14"], ["jp_14", "jp_15"],
+    ["jp_12", "jp_16"], ["jp_16", "jp_17"], ["jp_17", "jp_18"], ["jp_18", "jp_19"], ["jp_19", "jp_20"],
+    ["jp_20", "jp_21"], ["jp_21", "jp_22"], ["jp_22", "jp_23"], ["jp_23", "jp_24"], ["jp_24", "jp_25"],
+    ["jp_25", "jp_26"], ["jp_25", "jp_27"], ["jp_27", "jp_28"], ["jp_28", "jp_29"], ["jp_29", "jp_30"],
+    ["jp_30", "jp_31"], ["jp_31", "jp_32"], ["jp_32", "jp_33"], ["jp_33", "jp_34"], ["jp_34", "jp_35"],
+    ["jp_35", "minion_ride"], ["jp_32", "jp_36"], ["jp_36", "jp_37"], ["jp_37", "jp_38"], ["jp_38", "jp_39"],
+    ["jp_39", "jp_40"], ["jp_40", "jp_41"], ["jp_41", "jp_42"], ["jp_42", "jp_43"], ["jp_43", "jp_44"],
+    ["jp_44", "jp_45"], ["jp_44", "jp_46"], ["jp_46", "jp_47"], ["jp_47", "jp_48"], ["jp_48", "jp_49"],
+    ["jp_49", "jp_50"], ["jp_50", "jp_51"], ["jp_51", "jp_52"], ["jp_52", "jp_53"], ["jp_53", "jp_54"],
+    ["jp_54", "jp_55"], ["jp_55", "jp_56"], ["jp_56", "jp_57"], ["jp_57", "jp_58"], ["jp_58", "jp_38"],
+    ["jp_54", "jp_59"], ["jp_59", "jp_60"], ["jp_60", "jp_61"], ["jp_61", "jp_62"], ["jp_62", "jp_63"],
+    ["jp_63", "jp_64"], ["jp_64", "jp_65"], ["jp_65", "jp_66"], ["jp_66", "jp_67"], ["jp_67", "jp_68"],
+    ["jp_65", "jp_69"], ["jp_69", "jp_70"], ["jp_70", "jp_71"], ["jp_71", "jp_72"], ["jp_72", "path_4"],
+    ["jp_64", "jp_73"], ["jp_73", "jp_74"], ["jp_74", "jp_63"], ["jp_62", "jp_75"], ["jp_75", "jp_76"],
+    ["jp_76", "path_11"], ["path_11", "jp_77"], ["jp_77", "jp_78"], ["jp_78", "jp_79"], ["jp_79", "jp_80"],
+    ["jp_80", "jp_81"], ["jp_81", "jp_82"], ["jp_82", "jp_83"], ["jp_83", "jp_84"], ["jp_84", "jp_85"],
+    ["jp_85", "jp_86"], ["jp_86", "jp_87"], ["jp_87", "jp_88"], ["jp_88", "jp_89"], ["jp_89", "jp_90"],
+    ["jp_90", "jp_91"], ["jp_91", "jp_92"], ["jp_92", "jp_93"], ["jp_93", "jp_94"], ["jp_94", "jp_95"],
+    ["jp_95", "jp_96"], ["jp_96", "jp_97"], ["jp_78", "jp_98"], ["jp_98", "path_12"], ["path_29", "jp_99"],
+    ["jp_99", "jp_100"], ["jp_100", "path_30"],
+    ["parking", "park_rd_1"], ["park_rd_1", "park_rd_2"], ["park_rd_2", "park_rd_3"], ["park_rd_3", "park_rd_4"],
+    ["park_rd_4", "park_rd_5"], ["park_rd_5", "park_rd_6"], ["park_rd_6", "park_rd_7"], ["park_rd_7", "bus_taxi"],
+    ["bus_taxi", "park_rd_8"], ["park_rd_8", "park_rd_9"], ["park_rd_9", "park_rd_10"], ["park_rd_10", "symbol_gate"],
+    ["symbol_gate", "ticket_1"], ["ticket_1", "ticket_2"], ["ticket_1", "entrance"], ["ticket_2", "entrance"],
+    ["ticket_2", "train_path_1"], ["train_path_1", "train_path_2"], ["train_path_2", "train_path_3"], ["train_path_3", "train_path_4"],
+    ["train_path_4", "station"],
+    ["jp_66", "sadako"], ["jp_72", "sailor_moon"], ["path_5", "hollywood_dream"], ["path_5", "hollywood_backdrop"],
+    ["jp_100", "hippogriff"], ["jp_5", "lost_world_rest"], ["jp_10", "discovery_rest"], ["jp_32", "happiness_cafe"],
+    ["jp_32", "saido"], ["jp_49", "studio_stars"], ["path_27", "three_broom"], ["jp_10", "toilet_jp_1"],
+    ["jp_33", "toilet_minion"], ["jp_67", "toilet_sadako"], ["jp_71", "toilet_sailor"], ["path_3", "curious_george"],
+    ["jp_74", "curious_george"], ["path_13", "jaws"], ["path_14", "jurassic_ride"], ["jp_20", "flying_dino"],
+    ["jp_26", "toilet_dino"], ["jp_32", "minion_evil"], ["path_19", "toilet_ww"], ["nintendo_area", "toilet_nint"],
+    ["nintendo_area", "mario_kart"], ["nintendo_area", "yoshi_adventure"], ["mario_kart", "dk_country"],
+    ["dk_country", "dk_mine_cart"], ["path_27", "toilet_hp_2"], ["path_28", "hp_forbidden"]
   ];
 
   let SPOTS = [
@@ -687,17 +587,14 @@
     { id: "hollywood_backdrop", name: "ハリウッド・ドリーム・ザ・ライド ～バックドロップ～", nameEn: "Hollywood Dream - The Ride: Backdrop", x: 1085, y: 873, wait: 65, duration: 3, kind: "ride", category: "ride" },
     { id: "conan_4d",     name: "名探偵コナン 4-D", nameEn: "Detective Conan 4-D", x: 1235, y: 521, wait: 35, duration: 20, kind: "ride", category: "ride" },
     { id: "curious_george",name: "おさるのジョージ", nameEn: "Playing with Curious George", x: 1154, y: 694, wait: 25, duration: 20, kind: "ride", category: "ride" },
-
     { id: "dk_country",   name: "ドンキーコング・カントリー", nameEn: "Donkey Kong Country", x: 610, y: 1250, wait: 0, duration: 0, kind: "poi", category: "area" },
     { id: "nintendo_area",name: "スーパー・ニンテンドー・ワールド", nameEn: "SUPER NINTENDO WORLD", x: 530, y: 1120, wait: 0, duration: 0, kind: "poi", category: "area" },
-
     { id: "lost_world_rest", name: "ロストワールド・レストラン", nameEn: "Lost World Restaurant", x: 507, y: 646, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
     { id: "discovery_rest",  name: "ディスカバリー・レストラン", nameEn: "Discovery Restaurant", x: 637, y: 599, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
     { id: "happiness_cafe",  name: "ハピネス・カフェ", nameEn: "Happiness Cafe", x: 898, y: 403, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
     { id: "saido",           name: "サイドー", nameEn: "SAIDO", x: 924, y: 412, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
     { id: "studio_stars",    name: "スタジオ・スターズ・レストラン", nameEn: "Studio Stars Restaurant", x: 1163, y: 565, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
     { id: "three_broom",     name: "三本の箒", nameEn: "Three Broomsticks", x: 691, y: 1089, wait: 0, duration: 0, kind: "poi", category: "restaurant" },
-
     { id: "toilet_nint",  name: "トイレ（ニンテンドー付近）", nameEn: "Restroom (Nintendo)", x: 606, y: 1176, wait: 0, duration: 0, kind: "poi", category: "toilet" },
     { id: "toilet_hp_1",  name: "トイレ（ハリポタ付近①）", nameEn: "Restroom (Harry Potter 1)", x: 827, y: 1295, wait: 0, duration: 0, kind: "poi", category: "toilet" },
     { id: "toilet_hp_2",  name: "トイレ（ハリポタ付近②）", nameEn: "Restroom (Harry Potter 2)", x: 711, y: 1104, wait: 0, duration: 0, kind: "poi", category: "toilet" },
@@ -729,6 +626,7 @@
     document.getElementById("uiBadge").textContent = tr.badge;
     document.getElementById("btnLang").textContent = tr.langBtn;
     document.getElementById("btnSync").textContent = tr.syncBtn;
+    document.getElementById("btnOfficial").textContent = tr.officialBtn;
     document.getElementById("btnPick").textContent = tr.pickBtn;
     document.getElementById("btnJson").textContent = tr.jsonBtn;
     document.getElementById("uiLoadNote").textContent = tr.loadNote;
@@ -774,10 +672,7 @@
     render();
   }
 
-  function pxDist(a, b) {
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  }
-
+  function pxDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
   function nearestNodeKey(pt) {
     if (pt.id && NODES[pt.id]) return pt.id;
     let best = null, minD = Infinity;
@@ -813,16 +708,12 @@
     const chain = [];
     let c = eKey;
     while (c) { chain.unshift(c); c = prev[c]; }
-
     const pxCoords = chain.length ? chain.map(k => [NODES[k].x, NODES[k].y]) : [[p1.x, p1.y], [p2.x, p2.y]];
     let totalPx = 0;
     for (let i = 1; i < pxCoords.length; i++) {
       totalPx += Math.hypot(pxCoords[i][0] - pxCoords[i - 1][0], pxCoords[i][1] - pxCoords[i - 1][1]);
     }
-    return {
-      latlngs: pxCoords.map(([x, y]) => [y, x]),
-      meters: totalPx * metersPerPx()
-    };
+    return { latlngs: pxCoords.map(([x, y]) => [y, x]), meters: totalPx * metersPerPx() };
   }
 
   function calcSeg(p1, p2) {
@@ -875,32 +766,36 @@
     render();
   }
 
-  function applyWaitPayload(data, sourceLabel) {
-    let updatedCount = 0;
+  function applyWaitPayload(data, sourceLabel, showAlert = false) {
+    let checkedCount = 0;
+    let changedCount = 0;
+    const applyOne = (idOrName, rawVal) => {
+      const target = SPOTS.find(s => s.id === idOrName || s.name === idOrName);
+      const val = typeof rawVal === "object" && rawVal !== null ? rawVal.wait : rawVal;
+      if (!target || typeof val !== "number") return;
+      const nextWait = Math.max(0, Math.round(val));
+      checkedCount++;
+      if (target.wait !== nextWait) {
+        target.wait = nextWait;
+        changedCount++;
+      }
+    };
+
     if (Array.isArray(data)) {
-      data.forEach(item => {
-        const target = SPOTS.find(s => s.id === item.id || s.name === item.name);
-        if (target && typeof item.wait === "number") {
-          target.wait = Math.max(0, Math.round(item.wait));
-          updatedCount++;
-        }
-      });
+      data.forEach(item => applyOne(item.id || item.name, item.wait));
     } else if (data && typeof data === "object") {
       const entries = data.waits && typeof data.waits === "object" ? data.waits : data;
-      Object.entries(entries).forEach(([k, v]) => {
-        const target = SPOTS.find(s => s.id === k || s.name === k);
-        const val = typeof v === "object" && v !== null ? v.wait : v;
-        if (target && typeof val === "number") {
-          target.wait = Math.max(0, Math.round(val));
-          updatedCount++;
-        }
-      });
+      Object.entries(entries).forEach(([k, v]) => applyOne(k, v));
     }
-    if (updatedCount > 0) {
+
+    if (checkedCount > 0) {
       saveLocalWaits();
       const nowStr = new Date().toLocaleTimeString(currentLang === "en" ? "en-US" : "ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      document.getElementById("waitSyncStatus").textContent = t().waitSynced(sourceLabel, updatedCount, nowStr);
+      document.getElementById("waitSyncStatus").textContent = changedCount > 0
+        ? t().waitChanged(sourceLabel, changedCount, checkedCount, nowStr)
+        : t().waitSame(sourceLabel, checkedCount, nowStr);
       render();
+      if (showAlert) alert(changedCount > 0 ? t().alertChanged(changedCount, checkedCount) : t().alertSame(checkedCount));
       return true;
     }
     return false;
@@ -913,10 +808,7 @@
         const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) continue;
         const json = await res.json();
-        if (applyWaitPayload(json, url.replace("./", ""))) {
-          if (showAlert) alert(t().alertSynced);
-          return;
-        }
+        if (applyWaitPayload(json, url.replace("./", ""), showAlert)) return;
       } catch (_) {}
     }
     if (showAlert) alert(t().alertNoJson);
@@ -977,9 +869,7 @@
           className: "",
           html: `<div class="spot-pin ${spot.kind === "poi" ? "is-poi" : ""} ${ord ? "is-target" : ""}"><div class="pin-card">${ord ? `<div class="route-num">${ord}</div>` : ""}<div>${label}</div>${badgeHtml}</div></div>`
         })
-      }).on("click", () => {
-        if (!pickMode) toggleSpot(spot.id);
-      }).addTo(layer);
+      }).on("click", () => { if (!pickMode) toggleSpot(spot.id); }).addTo(layer);
     });
 
     if (route.length) {
@@ -1081,7 +971,10 @@
     document.getElementById("fBtnList")?.classList.toggle("active", mode === "list");
 
     if (mode !== "list") {
-      setTimeout(() => map.invalidateSize(), 120);
+      setTimeout(() => {
+        map.invalidateSize();
+        applyMapBoundsLock(false);
+      }, 140);
     }
   }
   function togglePickMode() {
