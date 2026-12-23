@@ -160,9 +160,11 @@
     body.view-map .floating-view-bar { display: flex; }
 
     .controls-sub { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+    .mode-group { display: inline-flex; gap: 3px; background: #1e293b; padding: 2px; border-radius: 6px; }
     .select-ctrl { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 5px; padding: 3px 6px; font-size: 10.5px; }
-    .mode-btn { background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 5px; padding: 3px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
-    .mode-btn.manual { background: var(--amber); color: #0f172a; border-color: var(--amber); }
+    .mode-btn { background: transparent; color: #cbd5e1; border: none; border-radius: 4px; padding: 3px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; }
+    .mode-btn.active { background: var(--accent); color: #0f172a; }
+    .mode-btn.active.manual { background: var(--amber); color: #0f172a; }
 
     .spot-pin { transform: translate(-50%, -50%); cursor: pointer; }
     .pin-card {
@@ -253,7 +255,7 @@
     </div>
     <div class="status-line">
       <div class="status-left">
-        <span id="waitSyncStatus">待ち時間: 手動/ローカル保存モード</span>
+        <span id="waitSyncStatus">待ち時間: 自動同期待機中</span>
       </div>
       <span id="uiLoadNote">1,000人同時利用OK（静的配信＋端末計算）</span>
     </div>
@@ -269,7 +271,7 @@
     <div class="bottom-sheet">
       <div class="summary-bar">
         <div class="summary-stats" id="uiSummaryStats">
-          攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0分</strong>
+          攻略 <strong id="countSelected">0</strong>件 ／ 予測総所要 <strong id="totalTime">0分</strong> ／ 歩行 <strong id="totalDist">0m</strong>
         </div>
         <div class="view-switch">
           <button class="view-btn" id="btnViewMap" onclick="setViewMode('map')">🗺 マップ</button>
@@ -279,7 +281,11 @@
       </div>
 
       <div class="controls-sub">
-        <button class="mode-btn" id="btnRouteMode" onclick="toggleRouteMode()">⚡ 最速自動順</button>
+        <div class="mode-group" role="group" aria-label="Route mode">
+          <button class="mode-btn active" id="btnModeAuto" onclick="setRouteMode('auto')">⚡ 最速自動順</button>
+          <button class="mode-btn" id="btnModeDistance" onclick="setRouteMode('distance')">📏 最短距離順</button>
+          <button class="mode-btn manual" id="btnModeManual" onclick="setRouteMode('manual')">✋ 手動順</button>
+        </div>
         <select class="select-ctrl" id="startPreset" onchange="changeStartPreset(this.value)"></select>
         <select class="select-ctrl" id="walkBufferSelect" onchange="changeWalkBuffer(this.value)"></select>
       </div>
@@ -302,7 +308,7 @@
         <div class="picker-chips" id="pickerChips"></div>
       </div>
 
-      <div class="credit-note" id="uiCredit">出典：国土地理院</div>
+      <div class="credit-note" id="uiCredit">出典：国土地理院／待ち時間参考：usj-wait-lab.com（統計平均）</div>
     </div>
   </div>
 </div>
@@ -346,12 +352,13 @@
       waitFallback: "待ち時間: 通信エラーのためキャッシュ/初期値を維持",
       coordHint: "画像をクリックすると x, y 座標が表示されます",
       copy: "コピー",
-      summary: (c, t) => `攻略 <strong id="countSelected">${c}</strong>件 ／ 予測総所要 <strong id="totalTime">${t}</strong>`,
+      summary: (c, tStr, dStr) => `攻略 <strong id="countSelected">${c}</strong>件 ／ 予測総所要 <strong id="totalTime">${tStr}</strong> ／ 歩行 <strong id="totalDist">${dStr}</strong>`,
       viewMap: "🗺 マップ",
       viewSplit: "◫ 分割",
       viewList: "📋 リスト",
       modeAuto: "⚡ 最速自動順",
-      modeManual: "✋ 自分で順番選択中",
+      modeDistance: "📏 最短距離順",
+      modeManual: "✋ 手動順",
       startLabel: (label) => `出発: ${label}`,
       bufferOpt: (m) => `徒歩余裕: ＋${m}分`,
       waitEditTitle: "⏱ 待ち時間クイック編集（分・手動保護）：",
@@ -363,8 +370,8 @@
       legendToilet: "トイレ",
       legendArea: "エリア",
       done: "完了",
-      rideDetail: (w, wt, d) => `徒歩約${w}分 ＋ 待ち${wt}分 ＋ 体験${d}分`,
-      poiDetail: (w) => `徒歩約${w}分（立ち寄り・施設）`,
+      rideDetail: (w, m, wt, d) => `約${m}m（徒歩約${w}分）＋ 待ち${wt}分 ＋ 体験${d}分`,
+      poiDetail: (w, m) => `約${m}m（徒歩約${w}分・立ち寄り／施設）`,
       credit: "出典：国土地理院／待ち時間参考：usj-wait-lab.com（統計平均）",
       alertChanged: (src, chg, total) => `${src} から ${chg}件を反映しました（全${total}件・手動編集は保護済み）。`,
       alertSame: (src, total) => `${src} を確認しました（変更なし・全${total}件・手動編集は保護済み）。`,
@@ -374,7 +381,8 @@
         if (m < 60) return `${m}分`;
         const h = Math.floor(m / 60), rem = m % 60;
         return rem === 0 ? `${h}時間` : `${h}時間${rem}分`;
-      }
+      },
+      fmtDist: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`)
     },
     en: {
       pageTitle: "USJ Fastest Route Map (Aerial Base)",
@@ -395,11 +403,12 @@
       waitFallback: "Wait times: Offline fallback (cached/default values kept)",
       coordHint: "Tap the map to display x, y coordinates",
       copy: "Copy",
-      summary: (c, t) => `Selected <strong id="countSelected">${c}</strong> ／ Est. Total <strong id="totalTime">${t}</strong>`,
+      summary: (c, tStr, dStr) => `Selected <strong id="countSelected">${c}</strong> ／ Est. Total <strong id="totalTime">${tStr}</strong> ／ Walk <strong id="totalDist">${dStr}</strong>`,
       viewMap: "🗺 Map",
       viewSplit: "◫ Split",
       viewList: "📋 List",
       modeAuto: "⚡ Fastest Auto",
+      modeDistance: "📏 Shortest Dist.",
       modeManual: "✋ Manual Order",
       startLabel: (label) => `Start: ${label}`,
       bufferOpt: (m) => `Walk Buffer: +${m}m`,
@@ -412,8 +421,8 @@
       legendToilet: "Restrooms",
       legendArea: "Areas",
       done: "Done",
-      rideDetail: (w, wt, d) => `Walk ~${w}m + Wait ${wt}m + Ride ${d}m`,
-      poiDetail: (w) => `Walk ~${w}m (Area / Facility)`,
+      rideDetail: (w, m, wt, d) => `~${m}m (walk ~${w}m) + Wait ${wt}m + Ride ${d}m`,
+      poiDetail: (w, m) => `~${m}m (walk ~${w}m · Area / Facility)`,
       credit: "Source: GSI / Waits: usj-wait-lab.com (statistical avg)",
       alertChanged: (src, chg, total) => `Applied ${chg} wait times from ${src} (${total} checked, manual edits protected).`,
       alertSame: (src, total) => `Checked ${src}: no changes (${total} checked, manual edits protected).`,
@@ -423,7 +432,8 @@
         if (m < 60) return `${m}m`;
         const h = Math.floor(m / 60), rem = m % 60;
         return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
-      }
+      },
+      fmtDist: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`)
     }
   };
 
@@ -637,7 +647,7 @@
   let currentStartKey = "entrance";
   let currentPos = { ...START_PRESETS.entrance };
   let extraWalkBufferMin = 2;
-  let isManualOrder = false;
+  let routeMode = "auto"; // "auto" | "distance" | "manual"
   let pickMode = false;
   let lastCoordText = "";
   const layer = L.layerGroup().addTo(map);
@@ -656,11 +666,6 @@
     try { localStorage.setItem(key, JSON.stringify(obj)); } catch (_) {}
   }
 
-  function isManualProtected(id) {
-    const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
-    return Object.prototype.hasOwnProperty.call(manual, id);
-  }
-
   function applyStoredWaits() {
     const cached = loadJsonStorage(CACHE_WAIT_STORAGE_KEY);
     const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
@@ -677,6 +682,15 @@
     if (!badge) return;
     badge.textContent = t().avgBadge;
     badge.classList.toggle("show", lastDataKind === "statistical_avg");
+  }
+
+  function syncModeButtons() {
+    const autoBtn = document.getElementById("btnModeAuto");
+    const distBtn = document.getElementById("btnModeDistance");
+    const manBtn = document.getElementById("btnModeManual");
+    autoBtn?.classList.toggle("active", routeMode === "auto");
+    distBtn?.classList.toggle("active", routeMode === "distance");
+    manBtn?.classList.toggle("active", routeMode === "manual");
   }
 
   function applyStaticI18n() {
@@ -702,7 +716,11 @@
     document.getElementById("fBtnSplit").textContent = tr.viewSplit;
     document.getElementById("fBtnList").textContent = tr.viewList;
 
-    document.getElementById("btnRouteMode").textContent = isManualOrder ? tr.modeManual : tr.modeAuto;
+    document.getElementById("btnModeAuto").textContent = tr.modeAuto;
+    document.getElementById("btnModeDistance").textContent = tr.modeDistance;
+    document.getElementById("btnModeManual").textContent = tr.modeManual;
+    syncModeButtons();
+
     document.getElementById("uiWaitEditTitle").textContent = tr.waitEditTitle;
     document.getElementById("btnResetWaits").textContent = tr.resetWaits;
     document.getElementById("uiPickerTitle").textContent = tr.pickerTitle;
@@ -779,27 +797,37 @@
 
   function calcSeg(p1, p2) {
     const r = getPath(p1, p2);
+    const meters = Math.round(r.meters);
     const walkMin = Math.max(1, Math.round(r.meters / 65)) + extraWalkBufferMin;
-    return { walkMin, latlngs: r.latlngs };
+    return { walkMin, meters, latlngs: r.latlngs };
   }
 
   function buildRoute() {
     const targets = selectedIds.map(id => SPOTS.find(s => s.id === id)).filter(Boolean);
     if (!targets.length) return [];
-    if (isManualOrder) {
+
+    if (routeMode === "manual") {
       let pos = { ...currentPos };
       return targets.map(s => {
         const seg = calcSeg(pos, s);
         pos = { id: s.id, x: s.x, y: s.y, label: s.name, labelEn: s.nameEn };
-        return { ...s, walkMin: seg.walkMin, latlngs: seg.latlngs };
+        return { ...s, walkMin: seg.walkMin, walkMeters: seg.meters, latlngs: seg.latlngs };
       });
     }
+
     let rem = [...targets], out = [], pos = { ...currentPos };
     while (rem.length) {
-      rem.sort((a, b) => (calcSeg(pos, a).walkMin * 1.5 + a.wait) - (calcSeg(pos, b).walkMin * 1.5 + b.wait));
+      rem.sort((a, b) => {
+        const segA = calcSeg(pos, a);
+        const segB = calcSeg(pos, b);
+        if (routeMode === "distance") {
+          return segA.meters - segB.meters;
+        }
+        return (segA.walkMin * 1.5 + a.wait) - (segB.walkMin * 1.5 + b.wait);
+      });
       const next = rem.shift();
       const seg = calcSeg(pos, next);
-      out.push({ ...next, walkMin: seg.walkMin, latlngs: seg.latlngs });
+      out.push({ ...next, walkMin: seg.walkMin, walkMeters: seg.meters, latlngs: seg.latlngs });
       pos = { id: next.id, x: next.x, y: next.y, label: next.name, labelEn: next.nameEn };
     }
     return out;
@@ -950,14 +978,16 @@
 
     const listEl = document.getElementById("routeList");
     listEl.innerHTML = "";
-    let total = 0;
+    let totalMin = 0;
+    let totalMeters = 0;
     route.forEach((item, idx) => {
-      total += item.walkMin + item.wait + item.duration;
+      totalMin += item.walkMin + item.wait + item.duration;
+      totalMeters += item.walkMeters || 0;
       const div = document.createElement("div");
       div.className = "route-item";
       const detailText = item.kind === "ride"
-        ? tr.rideDetail(item.walkMin, item.wait, item.duration)
-        : tr.poiDetail(item.walkMin);
+        ? tr.rideDetail(item.walkMin, item.walkMeters || 0, item.wait, item.duration)
+        : tr.poiDetail(item.walkMin, item.walkMeters || 0);
       div.innerHTML = `
         <div class="route-item-left">
           <div class="step-circle">${idx + 1}</div>
@@ -974,7 +1004,7 @@
       listEl.appendChild(div);
     });
 
-    document.getElementById("uiSummaryStats").innerHTML = tr.summary(route.length, tr.fmtTime(total));
+    document.getElementById("uiSummaryStats").innerHTML = tr.summary(route.length, tr.fmtTime(totalMin), tr.fmtDist(totalMeters));
 
     const chipsEl = document.getElementById("pickerChips");
     chipsEl.innerHTML = "";
@@ -1004,20 +1034,18 @@
   function moveItem(i, d) {
     const tIdx = i + d;
     if (tIdx < 0 || tIdx >= selectedIds.length) return;
-    isManualOrder = true;
-    document.getElementById("btnRouteMode").textContent = t().modeManual;
-    document.getElementById("btnRouteMode").classList.add("manual");
+    routeMode = "manual";
+    syncModeButtons();
     const c = [...selectedIds];
     const [m] = c.splice(i, 1);
     c.splice(tIdx, 0, m);
     selectedIds = c;
     render();
   }
-  function toggleRouteMode() {
-    isManualOrder = !isManualOrder;
-    const btn = document.getElementById("btnRouteMode");
-    btn.textContent = isManualOrder ? t().modeManual : t().modeAuto;
-    btn.classList.toggle("manual", isManualOrder);
+  function setRouteMode(mode) {
+    if (!["auto", "distance", "manual"].includes(mode)) return;
+    routeMode = mode;
+    syncModeButtons();
     render();
   }
   function changeStartPreset(k) {
