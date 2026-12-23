@@ -51,6 +51,17 @@
     }
     .title { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
     .badge { background: #0284c7; color: #fff; font-size: 9.5px; padding: 2px 6px; border-radius: 999px; }
+    .avg-badge {
+      display: none;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .avg-badge.show { display: inline-flex; align-items: center; }
     .btn-group { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
     .btn-action {
       background: #0284c7; color: #fff; border: none; border-radius: 6px;
@@ -72,6 +83,7 @@
       margin-top: 4px;
       gap: 6px;
     }
+    .status-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     .coord-bar {
       display: none; background: #1e293b; border: 1px solid var(--amber);
@@ -166,6 +178,8 @@
       border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff;
     }
     .wait-badge { display: inline-block; margin-top: 1.5px; padding: 1px 4px; border-radius: 4px; font-weight: 700; font-size: 8px; background: #0284c7; color: #fff; }
+    .wait-badge.is-avg { background: #b45309; color: #fffbeb; }
+    .wait-badge.is-manual { background: #15803d; color: #f0fdf4; }
 
     .route-list { display: flex; flex-direction: column; gap: 5px; }
     .route-item {
@@ -184,13 +198,14 @@
     .btn-done:hover { background: var(--green); color: #052e16; }
 
     .wait-editor { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #334155; }
-    .wait-editor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; color: var(--muted); }
+    .wait-editor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; color: var(--muted); gap: 6px; flex-wrap: wrap; }
     .wait-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 5px; }
     .wait-row {
       display: flex; align-items: center; justify-content: space-between;
       background: #0f172a; border: 1px solid #334155; border-radius: 6px;
       padding: 4px 6px; font-size: 10px; gap: 4px;
     }
+    .wait-row.is-manual { border-color: #22c55e; }
     .wait-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
     .wait-input {
       width: 48px; background: #1e293b; color: #fde68a; border: 1px solid #475569;
@@ -226,6 +241,7 @@
       <div class="title">
         <span id="uiTitle">USJ 最速攻略マップ</span>
         <span class="badge" id="uiBadge">航空写真ベース</span>
+        <span class="avg-badge" id="avgBadge">平均目安</span>
       </div>
       <div class="btn-group">
         <button class="btn-action btn-lang" id="btnLang" onclick="toggleLang()">🌐 EN</button>
@@ -236,7 +252,9 @@
       </div>
     </div>
     <div class="status-line">
-      <span id="waitSyncStatus">待ち時間: 手動/ローカル保存モード</span>
+      <div class="status-left">
+        <span id="waitSyncStatus">待ち時間: 手動/ローカル保存モード</span>
+      </div>
       <span id="uiLoadNote">1,000人同時利用OK（静的配信＋端末計算）</span>
     </div>
     <div class="coord-bar" id="coordBar">
@@ -270,8 +288,8 @@
 
       <div class="wait-editor">
         <div class="wait-editor-head">
-          <span id="uiWaitEditTitle">⏱ 待ち時間クイック編集（分・自動保存）：</span>
-          <button class="btn-mini" id="btnResetWaits" onclick="resetLocalWaits()">初期値に戻す</button>
+          <span id="uiWaitEditTitle">⏱ 待ち時間クイック編集（分・手動保護）：</span>
+          <button class="btn-mini" id="btnResetWaits" onclick="resetLocalWaits()">手動解除して初期値へ</button>
         </div>
         <div class="wait-grid" id="waitGrid"></div>
       </div>
@@ -300,27 +318,32 @@
   let IMG_W = 1920;
   let IMG_H = 1440;
   const ESTIMATED_WIDTH_METERS = 1500;
-  const WAIT_STORAGE_KEY = "usj_custom_waits_v1";
+  const WORKER_API_URL = "https://little-cherry-f616.6bts8t668z.workers.dev/";
+  const MANUAL_WAIT_STORAGE_KEY = "usj_manual_waits_v1";
+  const CACHE_WAIT_STORAGE_KEY = "usj_worker_waits_v1";
   const LANG_STORAGE_KEY = "usj_lang_v1";
 
   let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === "en" ? "en" : "ja";
+  let lastDataKind = "";
 
   const I18N = {
     ja: {
       pageTitle: "USJ 最速攻略マップ（航空写真ベース）",
       title: "USJ 最速攻略マップ",
       badge: "航空写真ベース",
+      avgBadge: "平均目安",
       langBtn: "🌐 EN",
       syncBtn: "🔄 待ち時間更新",
       officialBtn: "公式案内",
       pickBtn: "🎯 座標取得",
       jsonBtn: "JSON出力",
       loadNote: "1,000人同時利用OK（静的配信＋端末計算）",
-      waitDefault: "待ち時間: 手動/ローカル保存モード",
-      waitReset: "待ち時間: 初期値に戻しました",
-      waitManual: (name, num) => `待ち時間: 手動更新済み（${name}: ${num}分）`,
-      waitChanged: (src, chg, total, time) => `待ち時間: ${src}で${chg}件変更（${total}件確認・${time}）`,
-      waitSame: (src, total, time) => `待ち時間: ${src}確認済み（前回と数値は同じ・${total}件・${time}）`,
+      waitDefault: "待ち時間: 自動同期待機中",
+      waitReset: "待ち時間: 手動保護を解除して初期値へ戻しました",
+      waitManual: (name, num) => `待ち時間: 手動保護中（${name}: ${num}分）`,
+      waitChanged: (src, chg, total, time, avgTag) => `待ち時間: ${src}${avgTag}で${chg}件反映（${total}件・${time}）`,
+      waitSame: (src, total, time, avgTag) => `待ち時間: ${src}${avgTag}確認済み（変更なし・${total}件・${time}）`,
+      waitFallback: "待ち時間: 通信エラーのためキャッシュ/初期値を維持",
       coordHint: "画像をクリックすると x, y 座標が表示されます",
       copy: "コピー",
       summary: (c, t) => `攻略 <strong id="countSelected">${c}</strong>件 ／ 予測総所要 <strong id="totalTime">${t}</strong>`,
@@ -331,8 +354,8 @@
       modeManual: "✋ 自分で順番選択中",
       startLabel: (label) => `出発: ${label}`,
       bufferOpt: (m) => `徒歩余裕: ＋${m}分`,
-      waitEditTitle: "⏱ 待ち時間クイック編集（分・自動保存）：",
-      resetWaits: "初期値に戻す",
+      waitEditTitle: "⏱ 待ち時間クイック編集（分・手動保護）：",
+      resetWaits: "手動解除して初期値へ",
       minUnit: "分",
       pickerTitle: "行きたい場所・施設を選択（タップで追加・解除）：",
       legendRide: "アトラクション",
@@ -342,10 +365,10 @@
       done: "完了",
       rideDetail: (w, wt, d) => `徒歩約${w}分 ＋ 待ち${wt}分 ＋ 体験${d}分`,
       poiDetail: (w) => `徒歩約${w}分（立ち寄り・施設）`,
-      credit: "出典：国土地理院",
-      alertChanged: (chg, total) => `wait-times.json から ${chg}件の待ち時間を更新しました（全${total}件確認）。`,
-      alertSame: (total) => `wait-times.json を確認しましたが、前回と数値は同じでした（全${total}件）。`,
-      alertNoJson: "wait-times.json が見つかりませんでした。下の「待ち時間クイック編集」から入力して保存できます。",
+      credit: "出典：国土地理院／待ち時間参考：usj-wait-lab.com（統計平均）",
+      alertChanged: (src, chg, total) => `${src} から ${chg}件を反映しました（全${total}件・手動編集は保護済み）。`,
+      alertSame: (src, total) => `${src} を確認しました（変更なし・全${total}件・手動編集は保護済み）。`,
+      alertFail: "Worker から取得できませんでした。現在のキャッシュ/手動値を維持します。",
       alertCopiedJson: "SPOTSをコピーしました！",
       fmtTime: (m) => {
         if (m < 60) return `${m}分`;
@@ -357,17 +380,19 @@
       pageTitle: "USJ Fastest Route Map (Aerial Base)",
       title: "USJ Fastest Route Map",
       badge: "Aerial Base",
+      avgBadge: "Avg Est.",
       langBtn: "🌐 JP",
       syncBtn: "🔄 Update Waits",
       officialBtn: "Official Info",
       pickBtn: "🎯 Pick Coords",
       jsonBtn: "Export JSON",
       loadNote: "Ready for 1,000+ users (Static CDN + Local Calc)",
-      waitDefault: "Wait times: Local / manual mode",
-      waitReset: "Wait times: Reset to defaults",
-      waitManual: (name, num) => `Wait times: Updated (${name}: ${num}m)`,
-      waitChanged: (src, chg, total, time) => `Waits: ${chg} changed from ${src} (${total} checked, ${time})`,
-      waitSame: (src, total, time) => `Waits: Checked ${src} (no changes, ${total} checked, ${time})`,
+      waitDefault: "Wait times: Syncing...",
+      waitReset: "Wait times: Cleared manual overrides & reset defaults",
+      waitManual: (name, num) => `Wait times: Manual override (${name}: ${num}m)`,
+      waitChanged: (src, chg, total, time, avgTag) => `Waits: ${src}${avgTag} updated ${chg} (${total} checked, ${time})`,
+      waitSame: (src, total, time, avgTag) => `Waits: ${src}${avgTag} checked (no changes, ${total} checked, ${time})`,
+      waitFallback: "Wait times: Offline fallback (cached/default values kept)",
       coordHint: "Tap the map to display x, y coordinates",
       copy: "Copy",
       summary: (c, t) => `Selected <strong id="countSelected">${c}</strong> ／ Est. Total <strong id="totalTime">${t}</strong>`,
@@ -378,7 +403,7 @@
       modeManual: "✋ Manual Order",
       startLabel: (label) => `Start: ${label}`,
       bufferOpt: (m) => `Walk Buffer: +${m}m`,
-      waitEditTitle: "⏱ Quick Wait Time Edit (min, auto-saved):",
+      waitEditTitle: "⏱ Quick Wait Time Edit (min, protected):",
       resetWaits: "Reset Defaults",
       minUnit: "m",
       pickerTitle: "Select attractions & facilities (tap to toggle):",
@@ -389,10 +414,10 @@
       done: "Done",
       rideDetail: (w, wt, d) => `Walk ~${w}m + Wait ${wt}m + Ride ${d}m`,
       poiDetail: (w) => `Walk ~${w}m (Area / Facility)`,
-      credit: "Source: Geospatial Information Authority of Japan (GSI)",
-      alertChanged: (chg, total) => `Updated ${chg} wait times from wait-times.json (${total} checked).`,
-      alertSame: (total) => `Checked wait-times.json: values are identical to previous (${total} checked).`,
-      alertNoJson: "wait-times.json was not found. Use Quick Wait Time Edit below to save values locally.",
+      credit: "Source: GSI / Waits: usj-wait-lab.com (statistical avg)",
+      alertChanged: (src, chg, total) => `Applied ${chg} wait times from ${src} (${total} checked, manual edits protected).`,
+      alertSame: (src, total) => `Checked ${src}: no changes (${total} checked, manual edits protected).`,
+      alertFail: "Failed to reach Worker. Keeping cached/manual values.",
       alertCopiedJson: "Copied SPOTS JSON to clipboard!",
       fmtTime: (m) => {
         if (m < 60) return `${m}m`;
@@ -618,12 +643,49 @@
   const layer = L.layerGroup().addTo(map);
   let polyLine = null;
 
+  function loadJsonStorage(key) {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveJsonStorage(key, obj) {
+    try { localStorage.setItem(key, JSON.stringify(obj)); } catch (_) {}
+  }
+
+  function isManualProtected(id) {
+    const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
+    return Object.prototype.hasOwnProperty.call(manual, id);
+  }
+
+  function applyStoredWaits() {
+    const cached = loadJsonStorage(CACHE_WAIT_STORAGE_KEY);
+    const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
+    SPOTS = SPOTS.map(s => {
+      if (s.kind !== "ride") return s;
+      if (typeof manual[s.id] === "number") return { ...s, wait: manual[s.id] };
+      if (typeof cached[s.id] === "number") return { ...s, wait: cached[s.id] };
+      return s;
+    });
+  }
+
+  function updateAvgBadge() {
+    const badge = document.getElementById("avgBadge");
+    if (!badge) return;
+    badge.textContent = t().avgBadge;
+    badge.classList.toggle("show", lastDataKind === "statistical_avg");
+  }
+
   function applyStaticI18n() {
     const tr = t();
     document.documentElement.lang = currentLang;
     document.title = tr.pageTitle;
     document.getElementById("uiTitle").textContent = tr.title;
     document.getElementById("uiBadge").textContent = tr.badge;
+    updateAvgBadge();
     document.getElementById("btnLang").textContent = tr.langBtn;
     document.getElementById("btnSync").textContent = tr.syncBtn;
     document.getElementById("btnOfficial").textContent = tr.officialBtn;
@@ -667,7 +729,6 @@
   function toggleLang() {
     currentLang = currentLang === "ja" ? "en" : "ja";
     try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (_) {}
-    document.getElementById("waitSyncStatus").textContent = t().waitDefault;
     applyStaticI18n();
     render();
   }
@@ -744,74 +805,69 @@
     return out;
   }
 
-  function saveLocalWaits() {
-    const mapObj = {};
-    SPOTS.filter(s => s.kind === "ride").forEach(s => { mapObj[s.id] = s.wait; });
-    try { localStorage.setItem(WAIT_STORAGE_KEY, JSON.stringify(mapObj)); } catch (_) {}
-  }
-
-  function loadLocalWaits() {
-    try {
-      const raw = localStorage.getItem(WAIT_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      SPOTS = SPOTS.map(s => (typeof parsed[s.id] === "number" ? { ...s, wait: parsed[s.id] } : s));
-    } catch (_) {}
-  }
-
   function resetLocalWaits() {
-    try { localStorage.removeItem(WAIT_STORAGE_KEY); } catch (_) {}
-    SPOTS = SPOTS.map(s => (s.kind === "ride" ? { ...s, wait: DEFAULT_WAITS[s.id] ?? s.wait } : s));
+    try { localStorage.removeItem(MANUAL_WAIT_STORAGE_KEY); } catch (_) {}
+    const cached = loadJsonStorage(CACHE_WAIT_STORAGE_KEY);
+    SPOTS = SPOTS.map(s => {
+      if (s.kind !== "ride") return s;
+      const fallback = typeof cached[s.id] === "number" ? cached[s.id] : (DEFAULT_WAITS[s.id] ?? s.wait);
+      return { ...s, wait: fallback };
+    });
     document.getElementById("waitSyncStatus").textContent = t().waitReset;
     render();
   }
 
-  function applyWaitPayload(data, sourceLabel, showAlert = false) {
-    let checkedCount = 0;
-    let changedCount = 0;
-    const applyOne = (idOrName, rawVal) => {
-      const target = SPOTS.find(s => s.id === idOrName || s.name === idOrName);
-      const val = typeof rawVal === "object" && rawVal !== null ? rawVal.wait : rawVal;
-      if (!target || typeof val !== "number") return;
-      const nextWait = Math.max(0, Math.round(val));
-      checkedCount++;
-      if (target.wait !== nextWait) {
-        target.wait = nextWait;
-        changedCount++;
-      }
-    };
-
-    if (Array.isArray(data)) {
-      data.forEach(item => applyOne(item.id || item.name, item.wait));
-    } else if (data && typeof data === "object") {
-      const entries = data.waits && typeof data.waits === "object" ? data.waits : data;
-      Object.entries(entries).forEach(([k, v]) => applyOne(k, v));
-    }
-
-    if (checkedCount > 0) {
-      saveLocalWaits();
-      const nowStr = new Date().toLocaleTimeString(currentLang === "en" ? "en-US" : "ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      document.getElementById("waitSyncStatus").textContent = changedCount > 0
-        ? t().waitChanged(sourceLabel, changedCount, checkedCount, nowStr)
-        : t().waitSame(sourceLabel, checkedCount, nowStr);
-      render();
-      if (showAlert) alert(changedCount > 0 ? t().alertChanged(changedCount, checkedCount) : t().alertSame(checkedCount));
-      return true;
-    }
-    return false;
-  }
-
   async function syncWaitTimes(showAlert = false) {
-    const candidates = ["./wait-times.json", "./waits.json"];
-    for (const url of candidates) {
-      try {
-        const res = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) continue;
-        const json = await res.json();
-        if (applyWaitPayload(json, url.replace("./", ""), showAlert)) return;
-      } catch (_) {}
+    try {
+      const res = await fetch(`${WORKER_API_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      const entries = data && typeof data.waits === "object" && data.waits !== null ? data.waits : {};
+      const cached = loadJsonStorage(CACHE_WAIT_STORAGE_KEY);
+      const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
+      lastDataKind = data.data_kind || "";
+      updateAvgBadge();
+
+      let checkedCount = 0;
+      let changedCount = 0;
+
+      Object.entries(entries).forEach(([id, rawVal]) => {
+        const val = typeof rawVal === "object" && rawVal !== null ? rawVal.wait : rawVal;
+        if (typeof val !== "number") return;
+        const nextWait = Math.max(0, Math.min(300, Math.round(val)));
+        cached[id] = nextWait;
+        checkedCount++;
+
+        const target = SPOTS.find(s => s.id === id && s.kind === "ride");
+        if (!target) return;
+        if (Object.prototype.hasOwnProperty.call(manual, id)) return;
+        if (target.wait !== nextWait) {
+          target.wait = nextWait;
+          changedCount++;
+        }
+      });
+
+      saveJsonStorage(CACHE_WAIT_STORAGE_KEY, cached);
+
+      const sourceLabel = data.source || "Worker";
+      const avgTag = lastDataKind === "statistical_avg" ? (currentLang === "en" ? " [Avg]" : " [平均目安]") : "";
+      const timeStr = data.updated_at
+        ? new Date(data.updated_at).toLocaleTimeString(currentLang === "en" ? "en-US" : "ja-JP", { hour: "2-digit", minute: "2-digit" })
+        : new Date().toLocaleTimeString(currentLang === "en" ? "en-US" : "ja-JP", { hour: "2-digit", minute: "2-digit" });
+
+      document.getElementById("waitSyncStatus").textContent = changedCount > 0
+        ? t().waitChanged(sourceLabel, changedCount, checkedCount, timeStr, avgTag)
+        : t().waitSame(sourceLabel, checkedCount, timeStr, avgTag);
+
+      render();
+      if (showAlert) {
+        alert(changedCount > 0 ? t().alertChanged(sourceLabel, changedCount, checkedCount) : t().alertSame(sourceLabel, checkedCount));
+      }
+    } catch (_) {
+      document.getElementById("waitSyncStatus").textContent = t().waitFallback;
+      if (showAlert) alert(t().alertFail);
     }
-    if (showAlert) alert(t().alertNoJson);
   }
 
   function updateSingleWait(id, val) {
@@ -819,7 +875,9 @@
     const s = SPOTS.find(x => x.id === id);
     if (!s) return;
     s.wait = num;
-    saveLocalWaits();
+    const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
+    manual[id] = num;
+    saveJsonStorage(MANUAL_WAIT_STORAGE_KEY, manual);
     document.getElementById("waitSyncStatus").textContent = t().waitManual(spotName(s), num);
     render();
   }
@@ -828,12 +886,14 @@
     const grid = document.getElementById("waitGrid");
     if (!grid) return;
     grid.innerHTML = "";
+    const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
     SPOTS.filter(s => s.kind === "ride").forEach(s => {
       const label = spotName(s);
+      const isMan = Object.prototype.hasOwnProperty.call(manual, s.id);
       const row = document.createElement("div");
-      row.className = "wait-row";
+      row.className = `wait-row ${isMan ? "is-manual" : ""}`;
       row.innerHTML = `
-        <span class="wait-row-name" title="${label}">${label}</span>
+        <span class="wait-row-name" title="${label}">${isMan ? "✋ " : ""}${label}</span>
         <input class="wait-input" type="number" min="0" max="300" value="${s.wait}" onchange="updateSingleWait('${s.id}', this.value)" />
         <span>${t().minUnit}</span>
       `;
@@ -848,6 +908,8 @@
 
     const route = buildRoute();
     const orderMap = new Map(route.map((item, idx) => [item.id, idx + 1]));
+    const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
+    const cached = loadJsonStorage(CACHE_WAIT_STORAGE_KEY);
 
     const startLbl = currentPos.id
       ? (currentLang === "en" && currentPos.labelEn ? currentPos.labelEn : currentPos.label)
@@ -863,7 +925,16 @@
     SPOTS.forEach(spot => {
       const ord = orderMap.get(spot.id);
       const label = spotName(spot);
-      const badgeHtml = spot.kind === "ride" ? `<div class="wait-badge">${spot.wait}${tr.minUnit}</div>` : "";
+      let badgeCls = "wait-badge";
+      let prefix = "";
+      if (Object.prototype.hasOwnProperty.call(manual, spot.id)) {
+        badgeCls += " is-manual";
+        prefix = "✋";
+      } else if (lastDataKind === "statistical_avg" && Object.prototype.hasOwnProperty.call(cached, spot.id)) {
+        badgeCls += " is-avg";
+        prefix = "平均";
+      }
+      const badgeHtml = spot.kind === "ride" ? `<div class="${badgeCls}">${prefix}${spot.wait}${tr.minUnit}</div>` : "";
       L.marker([spot.y, spot.x], {
         icon: L.divIcon({
           className: "",
@@ -997,7 +1068,7 @@
     alert(t().alertCopiedJson);
   }
 
-  loadLocalWaits();
+  applyStoredWaits();
   applyStaticI18n();
   render();
   syncWaitTimes(false);
