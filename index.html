@@ -69,6 +69,7 @@
       text-decoration: none; display: inline-flex; align-items: center;
     }
     .btn-lang { background: #7c3aed; }
+    .btn-gps { background: #0284c7; border: 1.5px solid #38bdf8; }
     .btn-sync { background: #0d9488; }
     .btn-official { background: #334155; }
     .btn-pick { background: #475569; }
@@ -221,18 +222,30 @@
     .legend-item { display: inline-flex; align-items: center; gap: 4px; }
     .legend-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
 
-    .picker-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-    .pick-chip { border-radius: 6px; padding: 3px 7px; font-size: 10px; cursor: pointer; border: 1px solid #475569; }
-    .pick-chip.cat-ride { background: rgba(56, 189, 248, 0.14); color: #bae6fd; border-color: rgba(125, 211, 252, 0.45); }
-    .pick-chip.cat-restaurant { background: rgba(251, 191, 36, 0.15); color: #fde68a; border-color: rgba(252, 211, 77, 0.45); }
-    .pick-chip.cat-toilet { background: rgba(52, 211, 153, 0.14); color: #a7f3d0; border-color: rgba(110, 231, 183, 0.45); }
-    .pick-chip.cat-area { background: rgba(192, 132, 252, 0.14); color: #e9d5ff; border-color: rgba(216, 180, 254, 0.45); }
-    .pick-chip.selected { font-weight: 700; box-shadow: inset 0 0 0 1px #ffffff; }
-    .pick-chip.cat-ride.selected { background: #0369a1; color: #f0f9ff; border-color: #7dd3fc; }
-    .pick-chip.cat-restaurant.selected { background: #b45309; color: #fffbeb; border-color: #fcd34d; }
-    .pick-chip.cat-toilet.selected { background: #047857; color: #ecfdf5; border-color: #6ee7b7; }
-    .pick-chip.cat-area.selected { background: #6d28d9; color: #f5f3ff; border-color: #d8b4fe; }
+    .picker-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; width: 100%; }
+    .picker-select { flex: 1; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+    .btn-add-spot { background: #0284c7; color: #fff; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+    .current-selected-box { margin-top: 8px; background: rgba(30, 41, 59, 0.5); border: 1px solid #334155; border-radius: 6px; padding: 6px; }
+    .selected-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .selected-chip {
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 4px;
+      padding: 2px 6px; font-size: 10px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .selected-chip:hover { background: #ef4444; border-color: #f87171; }
+
     .credit-note { font-size: 10px; color: var(--muted); margin-top: 8px; }
+
+    .gps-pulse {
+      width: 14px; height: 14px; background: #38bdf8; border: 2.5px solid #fff;
+      border-radius: 50%; box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+      position: relative; animation: gps-ping 1.6s infinite ease-in-out;
+    }
+    @keyframes gps-ping {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
   </style>
 </head>
 <body class="view-split">
@@ -247,6 +260,7 @@
       </div>
       <div class="btn-group">
         <button class="btn-action btn-lang" id="btnLang" onclick="toggleLang()">🌐 EN</button>
+        <button class="btn-action btn-gps" id="btnGps" onclick="getCurrentLocation()">📍 現在地を取得</button>
         <button class="btn-action btn-sync" id="btnSync" onclick="syncWaitTimes(true)">🔄 待ち時間更新</button>
         <a class="btn-action btn-official" id="btnOfficial" href="https://www.usj.co.jp/web/ja/jp/search-results/filtered?filters=usj.place_types;show,usj.place_types;ride" target="_blank" rel="noopener noreferrer">公式案内</a>
         <button class="btn-action btn-pick" id="btnPick" onclick="togglePickMode()">🎯 座標取得</button>
@@ -292,20 +306,28 @@
 
       <div class="route-list" id="routeList"></div>
 
+      <div class="picker-box">
+        <div class="picker-head">
+          <div class="picker-title" id="uiPickerTitle">行きたい場所・施設を選択（ピッカーで選んで追加）：</div>
+          <div class="legend-row" id="legendRow"></div>
+        </div>
+        <div class="picker-row">
+          <select class="picker-select" id="pickerCategory" onchange="updatePickerFacilityOptions()"></select>
+          <select class="picker-select" id="pickerFacility"></select>
+          <button class="btn-add-spot" id="btnAddSpot" onclick="addSelectedSpot()">＋追加</button>
+        </div>
+        <div class="current-selected-box">
+          <div style="font-size: 9.5px; color: var(--muted);" id="uiSelectedTitle">現在の選択中リスト（タップで解除）：</div>
+          <div class="selected-chips" id="selectedChips"></div>
+        </div>
+      </div>
+
       <div class="wait-editor">
         <div class="wait-editor-head">
           <span id="uiWaitEditTitle">⏱ 待ち時間クイック編集（分・手動保護）：</span>
           <button class="btn-mini" id="btnResetWaits" onclick="resetLocalWaits()">手動解除して初期値へ</button>
         </div>
         <div class="wait-grid" id="waitGrid"></div>
-      </div>
-
-      <div class="picker-box">
-        <div class="picker-head">
-          <div class="picker-title" id="uiPickerTitle">行きたい場所・施設を選択（タップで追加・解除）：</div>
-          <div class="legend-row" id="legendRow"></div>
-        </div>
-        <div class="picker-chips" id="pickerChips"></div>
       </div>
 
       <div class="credit-note" id="uiCredit">出典：国土地理院／待ち時間参考：usj-wait-lab.com（統計平均）</div>
@@ -329,6 +351,12 @@
   const CACHE_WAIT_STORAGE_KEY = "usj_worker_waits_v1";
   const LANG_STORAGE_KEY = "usj_lang_v1";
 
+  // GPS 基準点キャリブレーション（対角2点：入場口 & フライングダイナソー付近）
+  const CALIB_P1_GPS = { lat: 34.665420, lng: 135.433150 }; // 入場口付近
+  const CALIB_P1_IMG = { x: 1274, y: 1009 };
+  const CALIB_P2_GPS = { lat: 34.668700, lng: 135.429000 }; // フライングダイナソー付近
+  const CALIB_P2_IMG = { x: 615, y: 447 };
+
   let currentLang = localStorage.getItem(LANG_STORAGE_KEY) === "en" ? "en" : "ja";
   let lastDataKind = "";
 
@@ -339,6 +367,7 @@
       badge: "航空写真ベース",
       avgBadge: "平均目安",
       langBtn: "🌐 EN",
+      gpsBtn: "📍 現在地を取得",
       syncBtn: "🔄 待ち時間更新",
       officialBtn: "公式案内",
       pickBtn: "🎯 座標取得",
@@ -364,11 +393,13 @@
       waitEditTitle: "⏱ 待ち時間クイック編集（分・手動保護）：",
       resetWaits: "手動解除して初期値へ",
       minUnit: "分",
-      pickerTitle: "行きたい場所・施設を選択（タップで追加・解除）：",
+      pickerTitle: "行きたい場所・施設を選択（ピッカーで選んで追加）：",
       legendRide: "アトラクション",
       legendRestaurant: "レストラン",
       legendToilet: "トイレ",
       legendArea: "エリア",
+      btnAdd: "＋追加",
+      selectedTitle: "現在の選択中リスト（タップで解除）：",
       done: "完了",
       rideDetail: (w, m, wt, d) => `約${m}m（徒歩約${w}分）＋ 待ち${wt}分 ＋ 体験${d}分`,
       poiDetail: (w, m) => `約${m}m（徒歩約${w}分・立ち寄り／施設）`,
@@ -377,12 +408,16 @@
       alertSame: (src, total) => `${src} を確認しました（変更なし・全${total}件・手動編集は保護済み）。`,
       alertFail: "Worker から取得できませんでした。現在のキャッシュ/手動値を維持します。",
       alertCopiedJson: "SPOTSをコピーしました！",
+      gpsSuccess: "現在地を取得し、出発地点に設定しました！",
+      gpsOut: "現在地はUSJエリア外です。マップ上に仮ピンを表示しましたが、出発地点は入場口に維持します。",
+      gpsError: "位置情報の取得に失敗しました。GPSまたはブラウザの設定を確認してください。",
       fmtTime: (m) => {
         if (m < 60) return `${m}分`;
         const h = Math.floor(m / 60), rem = m % 60;
         return rem === 0 ? `${h}時間` : `${h}時間${rem}分`;
       },
-      fmtDist: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`)
+      fmtDist: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`),
+      catLabels: { ride: "🎡 アトラクション", restaurant: "🍴 レストラン", toilet: "🚻 トイレ", area: "🚩 エリア" }
     },
     en: {
       pageTitle: "USJ Fastest Route Map (Aerial Base)",
@@ -390,6 +425,7 @@
       badge: "Aerial Base",
       avgBadge: "Avg Est.",
       langBtn: "🌐 JP",
+      gpsBtn: "📍 Get Current Location",
       syncBtn: "🔄 Update Waits",
       officialBtn: "Official Info",
       pickBtn: "🎯 Pick Coords",
@@ -415,11 +451,13 @@
       waitEditTitle: "⏱ Quick Wait Time Edit (min, protected):",
       resetWaits: "Reset Defaults",
       minUnit: "m",
-      pickerTitle: "Select attractions & facilities (tap to toggle):",
+      pickerTitle: "Select attractions & facilities (use wheels below):",
       legendRide: "Rides",
       legendRestaurant: "Dining",
       legendToilet: "Restrooms",
       legendArea: "Areas",
+      btnAdd: "+ Add",
+      selectedTitle: "Current selected list (tap to remove):",
       done: "Done",
       rideDetail: (w, m, wt, d) => `~${m}m (walk ~${w}m) + Wait ${wt}m + Ride ${d}m`,
       poiDetail: (w, m) => `~${m}m (walk ~${w}m · Area / Facility)`,
@@ -428,12 +466,16 @@
       alertSame: (src, total) => `Checked ${src}: no changes (${total} checked, manual edits protected).`,
       alertFail: "Failed to reach Worker. Keeping cached/manual values.",
       alertCopiedJson: "Copied SPOTS JSON to clipboard!",
+      gpsSuccess: "Current location set as starting point!",
+      gpsOut: "Location is outside USJ. Placed pin, but start point kept at entrance.",
+      gpsError: "Could not get location. Please check GPS settings.",
       fmtTime: (m) => {
         if (m < 60) return `${m}m`;
         const h = Math.floor(m / 60), rem = m % 60;
         return rem === 0 ? `${h}h` : `${h}h ${rem}m`;
       },
-      fmtDist: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`)
+      fmtDist: (m) => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`),
+      catLabels: { ride: "🎡 Rides", restaurant: "🍴 Dining", toilet: "🚻 Restrooms", area: "🚩 Areas" }
     }
   };
 
@@ -646,6 +688,7 @@
   let selectedIds = ["dk_mine_cart", "mario_kart", "yoshi_adventure", "hp_forbidden", "jaws"];
   let currentStartKey = "entrance";
   let currentPos = { ...START_PRESETS.entrance };
+  let gpsMarker = null;
   let extraWalkBufferMin = 2;
   let routeMode = "auto"; // "auto" | "distance" | "manual"
   let pickMode = false;
@@ -693,6 +736,95 @@
     manBtn?.classList.toggle("active", routeMode === "manual");
   }
 
+  // 2点基準点キャリブレーションによるGPS -> 画像 (x, y) 変換
+  function gpsToImageCoords(lat, lng) {
+    const dLat_gps = CALIB_P2_GPS.lat - CALIB_P1_GPS.lat;
+    const dLng_gps = CALIB_P2_GPS.lng - CALIB_P1_GPS.lng;
+    const dx_img = CALIB_P2_IMG.x - CALIB_P1_IMG.x;
+    const dy_img = CALIB_P2_IMG.y - CALIB_P1_IMG.y;
+
+    const scaleX = dx_img / dLng_gps;
+    const scaleY = dy_img / dLat_gps;
+
+    const x = CALIB_P1_IMG.x + (lng - CALIB_P1_GPS.lng) * scaleX;
+    const y = CALIB_P1_IMG.y + (lat - CALIB_P1_GPS.lat) * scaleY;
+
+    return { x: Math.round(x), y: Math.round(y) };
+  }
+
+  // GPS現在地取得
+  function getCurrentLocation() {
+    const btn = document.getElementById("btnGps");
+    btn.disabled = true;
+    const originalText = btn.textContent;
+    btn.textContent = currentLang === "en" ? "📍 Locating..." : "📍 取得中...";
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const imgPt = gpsToImageCoords(lat, lng);
+
+        // USJの想定範囲内かチェック (画像バウンズ内)
+        if (imgPt.x >= 100 && imgPt.x <= IMG_W - 100 && imgPt.y >= 100 && imgPt.y <= IMG_H - 100) {
+          currentPos = { id: "gps_current", x: imgPt.x, y: imgPt.y, label: "現在地 (GPS)", labelEn: "Current Location (GPS)" };
+          alert(t().gpsSuccess);
+        } else {
+          // 園外の場合は入場口を起点にしつつ仮ピン表示
+          currentPos = { ...START_PRESETS.entrance };
+          alert(t().gpsOut);
+        }
+
+        btn.disabled = false;
+        btn.textContent = originalText;
+        render();
+        map.setView([currentPos.y, currentPos.x], map.getZoom());
+      },
+      (err) => {
+        alert(t().gpsError);
+        btn.disabled = false;
+        btn.textContent = originalText;
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  }
+
+  // カテゴリ・施設ピッカーの更新
+  function initPicker() {
+    const catSel = document.getElementById("pickerCategory");
+    const tr = t();
+    catSel.innerHTML = Object.entries(tr.catLabels).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+    updatePickerFacilityOptions();
+  }
+
+  function updatePickerFacilityOptions() {
+    const cat = document.getElementById("pickerCategory").value;
+    const facSel = document.getElementById("pickerFacility");
+    const filtered = SPOTS.filter(s => {
+      if (cat === "ride") return s.kind === "ride";
+      return s.category === cat;
+    });
+
+    facSel.innerHTML = filtered.map(s => {
+      const isSel = selectedIds.includes(s.id);
+      const prefix = isSel ? "✓ " : "＋ ";
+      const waitStr = s.kind === "ride" ? ` (${s.wait}${t().minUnit})` : "";
+      return `<option value="${s.id}">${prefix}${spotName(s)}${waitStr}</option>`;
+    }).join("");
+  }
+
+  function addSelectedSpot() {
+    const id = document.getElementById("pickerFacility").value;
+    if (!id) return;
+    if (!selectedIds.includes(id)) {
+      selectedIds.push(id);
+    } else {
+      selectedIds = selectedIds.filter(x => x !== id);
+    }
+    updatePickerFacilityOptions();
+    render();
+  }
+
   function applyStaticI18n() {
     const tr = t();
     document.documentElement.lang = currentLang;
@@ -701,6 +833,7 @@
     document.getElementById("uiBadge").textContent = tr.badge;
     updateAvgBadge();
     document.getElementById("btnLang").textContent = tr.langBtn;
+    document.getElementById("btnGps").textContent = tr.gpsBtn;
     document.getElementById("btnSync").textContent = tr.syncBtn;
     document.getElementById("btnOfficial").textContent = tr.officialBtn;
     document.getElementById("btnPick").textContent = tr.pickBtn;
@@ -724,6 +857,8 @@
     document.getElementById("uiWaitEditTitle").textContent = tr.waitEditTitle;
     document.getElementById("btnResetWaits").textContent = tr.resetWaits;
     document.getElementById("uiPickerTitle").textContent = tr.pickerTitle;
+    document.getElementById("uiSelectedTitle").textContent = tr.selectedTitle;
+    document.getElementById("btnAddSpot").textContent = tr.btnAdd;
     document.getElementById("legendRow").innerHTML = `
       <span class="legend-item"><span class="legend-dot" style="background:#7dd3fc;"></span>${tr.legendRide}</span>
       <span class="legend-item"><span class="legend-dot" style="background:#fcd34d;"></span>${tr.legendRestaurant}</span>
@@ -742,6 +877,8 @@
     bufSel.innerHTML = [0, 2, 5].map(m =>
       `<option value="${m}" ${m === extraWalkBufferMin ? "selected" : ""}>${tr.bufferOpt(m)}</option>`
     ).join("");
+
+    initPicker();
   }
 
   function toggleLang() {
@@ -888,6 +1025,7 @@
         ? t().waitChanged(sourceLabel, changedCount, checkedCount, timeStr, avgTag)
         : t().waitSame(sourceLabel, checkedCount, timeStr, avgTag);
 
+      updatePickerFacilityOptions();
       render();
       if (showAlert) {
         alert(changedCount > 0 ? t().alertChanged(sourceLabel, changedCount, checkedCount) : t().alertSame(sourceLabel, checkedCount));
@@ -907,6 +1045,7 @@
     manual[id] = num;
     saveJsonStorage(MANUAL_WAIT_STORAGE_KEY, manual);
     document.getElementById("waitSyncStatus").textContent = t().waitManual(spotName(s), num);
+    updatePickerFacilityOptions();
     render();
   }
 
@@ -939,16 +1078,26 @@
     const manual = loadJsonStorage(MANUAL_WAIT_STORAGE_KEY);
     const cached = loadJsonStorage(CACHE_WAIT_STORAGE_KEY);
 
-    const startLbl = currentPos.id
-      ? (currentLang === "en" && currentPos.labelEn ? currentPos.labelEn : currentPos.label)
+    const startLbl = currentPos.id === "gps_current"
+      ? (currentLang === "en" ? currentPos.labelEn : currentPos.label)
       : (currentLang === "en" && START_PRESETS[currentStartKey]?.labelEn ? START_PRESETS[currentStartKey].labelEn : currentPos.label);
 
-    L.marker([currentPos.y, currentPos.x], {
-      icon: L.divIcon({
-        className: "",
-        html: `<div style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;border:2px solid #fff;transform:translate(-50%,-50%);white-space:nowrap;">📍 ${startLbl}</div>`
-      })
-    }).addTo(layer);
+    // 起点マーカー
+    if (currentPos.id === "gps_current") {
+      L.marker([currentPos.y, currentPos.x], {
+        icon: L.divIcon({
+          className: "",
+          html: `<div class="gps-pulse" style="transform:translate(-50%,-50%);"></div><div style="background:#0284c7;color:#fff;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:800;border:1.5px solid #fff;transform:translate(-50%,2px);white-space:nowrap;position:absolute;">📍 ${startLbl}</div>`
+        })
+      }).addTo(layer);
+    } else {
+      L.marker([currentPos.y, currentPos.x], {
+        icon: L.divIcon({
+          className: "",
+          html: `<div style="background:#0284c7;color:#fff;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800;border:2px solid #fff;transform:translate(-50%,-50%);white-space:nowrap;">📍 ${startLbl}</div>`
+        })
+      }).addTo(layer);
+    }
 
     SPOTS.forEach(spot => {
       const ord = orderMap.get(spot.id);
@@ -1006,16 +1155,17 @@
 
     document.getElementById("uiSummaryStats").innerHTML = tr.summary(route.length, tr.fmtTime(totalMin), tr.fmtDist(totalMeters));
 
-    const chipsEl = document.getElementById("pickerChips");
+    // 現在の選択中リスト（チップ表示）
+    const chipsEl = document.getElementById("selectedChips");
     chipsEl.innerHTML = "";
-    SPOTS.forEach(s => {
-      const sel = selectedIds.includes(s.id);
-      const catClass = `cat-${s.category || (s.kind === "ride" ? "ride" : "area")}`;
-      const b = document.createElement("button");
-      b.className = `pick-chip ${catClass} ${sel ? "selected" : ""}`;
-      b.textContent = `${sel ? "✓ " : "+ "}${spotName(s)}`;
-      b.onclick = () => toggleSpot(s.id);
-      chipsEl.appendChild(b);
+    selectedIds.forEach(id => {
+      const s = SPOTS.find(x => x.id === id);
+      if (!s) return;
+      const chip = document.createElement("span");
+      chip.className = "selected-chip";
+      chip.innerHTML = `${spotName(s)} ✕`;
+      chip.onclick = () => toggleSpot(id);
+      chipsEl.appendChild(chip);
     });
 
     renderWaitEditor();
@@ -1023,12 +1173,14 @@
 
   function toggleSpot(id) {
     selectedIds = selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : [...selectedIds, id];
+    updatePickerFacilityOptions();
     render();
   }
   function doneSpot(id) {
     const s = SPOTS.find(x => x.id === id);
     if (s) currentPos = { id: s.id, x: s.x, y: s.y, label: s.name, labelEn: s.nameEn };
     selectedIds = selectedIds.filter(x => x !== id);
+    updatePickerFacilityOptions();
     render();
   }
   function moveItem(i, d) {
