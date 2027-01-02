@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>USJ 3D攻略マップ（通路ルート版）</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(255, 255, 255, 0.96);
+      --panel-dark: rgba(15, 23, 42, 0.94);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --route: #ef4444;
+      --green: #16a34a;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100dvh; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; background: var(--bg); }
+    #map { width: 100%; height: 100dvh; }
+    #map.picking-mode { cursor: crosshair; }
+
+    .left-dock {
+      position: fixed; top: 12px; left: 12px; z-index: 20;
+      width: min(360px, calc(100vw - 84px));
+      max-height: calc(100dvh - 24px);
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none;
+    }
+    .left-dock > * { pointer-events: auto; }
+    .card {
+      background: var(--panel); color: var(--text);
+      border-radius: 14px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      overflow: hidden;
+    }
+    .search-row { display: flex; align-items: center; gap: 6px; padding: 8px 10px; }
+    .search-input {
+      flex: 1; border: none; background: #f1f5f9; border-radius: 9px;
+      padding: 8px 10px; font-size: 13px; color: var(--text); outline: none;
+    }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 9px; border: 1px solid #cbd5e1;
+      background: #fff; color: var(--text); font-weight: 700; cursor: pointer;
+      display: grid; place-items: center; font-size: 13px; text-decoration: none;
+    }
+    .icon-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .icon-btn.warn { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+    .drawer { padding: 10px; overflow-y: auto; max-height: calc(100dvh - 102px); display: none; }
+    .drawer.open { display: block; }
+
+    .sub-selects { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 8px; }
+    .select-ctrl {
+      border: 1px solid #cbd5e1; background: #fff; color: var(--text);
+      border-radius: 8px; padding: 6px 8px; font-size: 11.5px; font-weight: 600;
+    }
+
+    .cat-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+    .cat-tab {
+      border: 1px solid #e2e8f0; background: #f8fafc; color: #334155;
+      border-radius: 8px; padding: 6px 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .cat-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .mode-pills { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+    .pill {
+      border: 1px solid #cbd5e1; background: #fff; color: #334155;
+      border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .pill.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .spot-list { display: flex; flex-direction: column; gap: 5px; max-height: 200px; overflow-y: auto; margin-bottom: 8px; }
+    .spot-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 7px 8px; border-radius: 9px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 12px;
+    }
+    .spot-row strong { display: block; font-size: 12px; }
+    .spot-row small { color: var(--muted); font-size: 10.5px; }
+    .btn-sm {
+      border: none; border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+      background: #e2e8f0; color: #0f172a; white-space: nowrap;
+    }
+    .btn-sm.selected { background: var(--route); color: #fff; }
+
+    .route-box { border-top: 1px solid #e2e8f0; padding-top: 8px; }
+    .summary { font-size: 11.5px; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+    .route-step {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: #f8fafc; border-left: 3px solid var(--route); border-radius: 7px;
+      padding: 6px 8px; margin-bottom: 5px; font-size: 11.5px;
+    }
+    .num {
+      width: 18px; height: 18px; border-radius: 50%; background: var(--route); color: #fff;
+      font-size: 10.5px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .step-btns { display: flex; gap: 3px; }
+    .mini-btn {
+      border: 1px solid #cbd5e1; background: #fff; color: #0f172a; border-radius: 5px;
+      padding: 2px 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .mini-btn.done { background: var(--green); color: #fff; border-color: var(--green); }
+
+    .wait-editor { margin-top: 8px; border-top: 1px dashed #cbd5e1; padding-top: 8px; }
+    .wait-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; font-weight: 700; color: #334155; }
+    .wait-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 150px; overflow-y: auto; }
+    .wait-cell {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 3px 6px; font-size: 10.5px;
+    }
+    .wait-cell.manual { border-color: var(--green); background: #f0fdf4; }
+    .wait-cell span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wait-cell input { width: 44px; border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 3px; font-size: 10.5px; text-align: right; }
+
+    .coord-toast {
+      display: none; position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30;
+      background: var(--panel-dark); color: #fde68a; border: 1px solid var(--amber);
+      border-radius: 999px; padding: 6px 12px; font-size: 11.5px; gap: 8px; align-items: center;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+    }
+    .coord-toast.show { display: flex; }
+
+    .right-tools {
+      position: fixed; top: 12px; right: 12px; z-index: 20;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .tool-btn {
+      width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(148,163,184,0.4);
+      background: var(--panel); color: var(--text); font-size: 13px; font-weight: 800;
+      box-shadow: 0 8px 20px rgba(15,23,42,0.18); cursor: pointer; display: grid; place-items: center;
+      text-decoration: none;
+    }
+    .tool-btn.active { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+    .detail-card {
+      position: fixed; right: 12px; bottom: 44px; z-index: 20;
+      width: min(320px, calc(100vw - 24px));
+      background: var(--panel); color: var(--text); border-radius: 14px;
+      padding: 12px; box-shadow: 0 12px 30px rgba(15,23,42,0.25);
+      border: 1px solid rgba(148,163,184,0.35); display: none;
+    }
+    .detail-card.show { display: block; }
+    .detail-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .detail-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .btn-primary { flex: 1; border: none; border-radius: 9px; padding: 8px 10px; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .btn-ghost { border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; background: #fff; color: var(--text); font-weight: 700; font-size: 12px; cursor: pointer; }
+
+    .status-pill {
+      position: fixed; left: 12px; bottom: 12px; z-index: 15;
+      background: var(--panel-dark); color: #e2e8f0; border-radius: 999px;
+      padding: 5px 11px; font-size: 10.5px; display: flex; align-items: center; gap: 6px;
+    }
+    .avg-tag { background: #b45309; color: #fffbeb; border-radius: 999px; padding: 1px 6px; font-weight: 700; display: none; }
+    .avg-tag.show { display: inline-block; }
+
+    .pin {
+      transform: translate(-50%, -100%);
+      background: #0f172a; color: #fff; border: 2px solid #fff;
+      border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 700;
+      white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.35); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .pin.route-pin { background: var(--route); }
+    .pin.gps-pin { background: var(--accent); transform: translate(-50%, -50%); }
+    .pin.dim { opacity: 0.72; transform: translate(-50%, -100%) scale(0.88); font-size: 10px; padding: 2px 6px; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="coord-toast" id="coordToast">
+    <span id="coordText">地図をクリックして [lng, lat] を取得</span>
+    <button class="mini-btn" onclick="copyLastCoord()">コピー</button>
+  </div>
+
+  <div class="left-dock">
+    <div class="card">
+      <div class="search-row">
+        <button class="icon-btn active" id="btnToggleDrawer" onclick="toggleDrawer()">☰</button>
+        <input class="search-input" id="searchInput" type="search" placeholder="アトラクション・施設を検索" oninput="renderList()" />
+        <button class="icon-btn" id="btnSync" title="待ち時間更新" onclick="syncWaitTimes(true)">🔄</button>
+      </div>
+      <div class="drawer open" id="drawer">
+        <div class="sub-selects">
+          <select class="select-ctrl" id="startSelect" onchange="changeStartPreset(this.value)"></select>
+          <select class="select-ctrl" id="bufferSelect" onchange="changeWalkBuffer(this.value)"></select>
+        </div>
+
+        <div class="cat-tabs">
+          <button class="cat-tab active" data-cat="ride" onclick="setCat('ride')">🎡 乗り物</button>
+          <button class="cat-tab" data-cat="restaurant" onclick="setCat('restaurant')">🍴 食事</button>
+          <button class="cat-tab" data-cat="toilet" onclick="setCat('toilet')">🚻 トイレ</button>
+          <button class="cat-tab" data-cat="area" onclick="setCat('area')">🚩 エリア</button>
+        </div>
+
+        <div class="mode-pills">
+          <button class="pill active" id="m-auto" onclick="setMode('auto')">⚡ 最速自動</button>
+          <button class="pill" id="m-distance" onclick="setMode('distance')">📏 最短距離</button>
+          <button class="pill" id="m-manual" onclick="setMode('manual')">✋ 手動順</button>
+          <button class="pill" id="btnLang" onclick="toggleLang()">🌐 EN</button>
+        </div>
+
+        <div class="spot-list" id="spotList"></div>
+
+        <div class="route-box">
+          <div class="summary" id="summaryText">選択 0件</div>
+          <div id="routeList"></div>
+        </div>
+
+        <div class="wait-editor">
+          <div class="wait-head">
+            <span>⏱ 待ち時間編集（手動保護）</span>
+            <button class="mini-btn" onclick="resetManualWaits()">初期値へ</button>
+          </div>
+          <div class="wait-list" id="waitList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right-tools">
+    <button class="tool-btn" title="3Dチルト切替" onclick="togglePitch()">3D</button>
+    <button class="tool-btn" title="北向きリセット" onclick="map.easeTo({ bearing: 0 })">🧭</button>
+    <button class="tool-btn" title="現在地取得" onclick="locateMe()">📍</button>
+    <button class="tool-btn" id="btnPick" title="座標取得モード" onclick="togglePickMode()">🎯</button>
+    <a class="tool-btn" href="./index.html" title="2D本番版へ戻る">2D</a>
+  </div>
+
+  <div class="detail-card" id="detailCard">
+    <div class="detail-top">
+      <div>
+        <div id="detailCat" style="font-size:10.5px;color:#64748b;font-weight:700;"></div>
+        <div id="detailName" style="font-size:15px;font-weight:800;margin-top:2px;"></div>
+        <div id="detailMeta" style="font-size:11.5px;color:#475569;margin-top:4px;"></div>
+      </div>
+      <button class="icon-btn" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="detail-actions">
+      <button class="btn-ghost" onclick="setCurrentAsStart()">ここを出発地</button>
+      <button class="btn-primary" id="btnDetailToggle" onclick="toggleSelectedFromDetail()">ルートに追加</button>
+    </div>
+  </div>
+
+  <div class="status-pill">
+    <span id="statusText">待機中</span>
+    <span class="avg-tag" id="avgTag">平均目安</span>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="./usj-3d-data.js"></script>
+  <script>
+    const WORKER_API_URL = "https://little-cherry-f616.6bts8t668z.workers.dev/";
+    const WAIT_JSON_URL = "./wait-times.json";
+    const MANUAL_WAIT_KEY = "usj_manual_waits_v1";
+    const CACHE_WAIT_KEY = "usj_worker_waits_v1";
+
+    const START_PRESETS = typeof USJ_3D_START_PRESETS !== "undefined"
+      ? USJ_3D_START_PRESETS
+      : { entrance: { id: "entrance", label: "園内入場口", labelEn: "Park Entrance", lng: 135.43315, lat: 34.66542 } };
+    const NODES = typeof USJ_3D_NODES !== "undefined" ? USJ_3D_NODES : {};
+    const EDGES = typeof USJ_EDGES !== "undefined" ? USJ_EDGES : [];
+    const SPOTS = (typeof USJ_3D_SPOTS !== "undefined" ? USJ_3D_SPOTS : []).map(s => ({ ...s }));
+    const DEFAULT_WAITS = Object.fromEntries(SPOTS.map(s => [s.id, s.wait]));
+
+    let lang = "ja";
+    let activeCat = "ride";
+    let routeMode = "auto";
+    let extraWalkBufferMin = 2;
+    let selectedIds = ["dk_mine_cart", "mario_kart", "yoshi_adventure", "hp_forbidden", "jaws"];
+    let currentStartKey = "entrance";
+    let startPoint = { ...START_PRESETS.entrance, isGps: false };
+    let detailSpotId = null;
+    let pickMode = false;
+    let lastCoordStr = "";
+    let lastDataKind = "";
+    let markers = [];
+
+    // 隣接リスト構築（無向グラフ）
+    const ADJ = new Map();
+    EDGES.forEach(([a, b]) => {
+      if (!NODES[a] || !NODES[b]) return;
+      if (!ADJ.has(a)) ADJ.set(a, []);
+      if (!ADJ.has(b)) ADJ.set(b, []);
+      ADJ.get(a).push(b);
+      ADJ.get(b).push(a);
+    });
+
+    const map = new maplibregl.Map({
+      container: "map",
+      center: [startPoint.lng, startPoint.lat],
+      zoom: 16.3,
+      pitch: 55,
+      bearing: -22,
+      maxPitch: 75,
+      style: {
+        version: 8,
+        sources: {
+          osm: {
+            type: "raster",
+            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            attribution: "© OpenStreetMap"
+          },
+          route: {
+            type: "geojson",
+            data: { type: "FeatureCollection", features: [] }
+          }
+        },
+        layers: [
+          { id: "osm-layer", type: "raster", source: "osm", paint: { "raster-saturation": -0.25, "raster-brightness-max": 0.92 } },
+          { id: "route-glow", type: "line", source: "route", paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": 0.85 } },
+          { id: "route-line", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ef4444", "line-width": 5 } }
+        ]
+      }
+    });
+
+    function loadJson(key) {
+      try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (_) { return {}; }
+    }
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+
+    function applyStoredWaits() {
+      const cache = loadJson(CACHE_WAIT_KEY);
+      const manual = loadJson(MANUAL_WAIT_KEY);
+      SPOTS.forEach(s => {
+        if (s.kind !== "ride") return;
+        if (typeof manual[s.id] === "number") s.wait = manual[s.id];
+        else if (typeof cache[s.id] === "number") s.wait = cache[s.id];
+      });
+    }
+
+    function distMeters(a, b) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    function nearestNodeKey(pt) {
+      if (pt.id && NODES[pt.id]) return pt.id;
+      let best = null, minD = Infinity;
+      for (const [k, n] of Object.entries(NODES)) {
+        const d = distMeters(pt, n);
+        if (d < minD) { minD = d; best = k; }
+      }
+      return best;
+    }
+
+    function calcPath(p1, p2) {
+      const sKey = nearestNodeKey(p1);
+      const eKey = nearestNodeKey(p2);
+      if (!sKey || !eKey || !ADJ.size) {
+        const m = Math.round(distMeters(p1, p2));
+        return { coords: [[p1.lng, p1.lat], [p2.lng, p2.lat]], meters: m };
+      }
+
+      const dist = new Map();
+      const prev = new Map();
+      const visited = new Set();
+      dist.set(sKey, 0);
+
+      while (visited.size < ADJ.size) {
+        let u = null, bestD = Infinity;
+        for (const [k, d] of dist.entries()) {
+          if (!visited.has(k) && d < bestD) { bestD = d; u = k; }
+        }
+        if (!u || u === eKey) break;
+        visited.add(u);
+        const nbs = ADJ.get(u) || [];
+        for (const nb of nbs) {
+          if (visited.has(nb)) continue;
+          const alt = bestD + distMeters(NODES[u], NODES[nb]);
+          if (alt < (dist.get(nb) ?? Infinity)) {
+            dist.set(nb, alt);
+            prev.set(nb, u);
+          }
+        }
+      }
+
+      const chain = [];
+      let cur = eKey;
+      while (cur) { chain.unshift(cur); cur = prev.get(cur); }
+      if (!chain.length || chain[0] !== sKey) {
+        const m = Math.round(distMeters(p1, p2));
+        return { coords: [[p1.lng, p1.lat], [p2.lng, p2.lat]], meters: m };
+      }
+
+      const coords = chain.map(k => [NODES[k].lng, NODES[k].lat]);
+      let meters = 0;
+      for (let i = 1; i < coords.length; i++) {
+        meters += distMeters({ lng: coords[i - 1][0], lat: coords[i - 1][1] }, { lng: coords[i][0], lat: coords[i][1] });
+      }
+      return { coords, meters: Math.round(meters) };
+    }
+
+    function buildRoute() {
+      const targets = selectedIds.map(id => SPOTS.find(s => s.id === id)).filter(Boolean);
+      if (!targets.length) return [];
+
+      const toStep = (pos, s) => {
+        const path = calcPath(pos, s);
+        const walkMin = Math.max(1, Math.round(path.meters / 65)) + extraWalkBufferMin;
+        return { ...s, meters: path.meters, walkMin, coords: path.coords };
+      };
+
+      if (routeMode === "manual") {
+        let pos = startPoint;
+        return targets.map(s => {
+          const step = toStep(pos, s);
+          pos = s;
+          return step;
+        });
+      }
+
+      let rem = [...targets], out = [], pos = startPoint;
+      while (rem.length) {
+        rem.sort((a, b) => {
+          const pA = calcPath(pos, a);
+          const pB = calcPath(pos, b);
+          if (routeMode === "distance") return pA.meters - pB.meters;
+          const wA = Math.max(1, Math.round(pA.meters / 65)) + extraWalkBufferMin;
+          const wB = Math.max(1, Math.round(pB.meters / 65)) + extraWalkBufferMin;
+          return (wA * 1.5 + a.wait) - (wB * 1.5 + b.wait);
+        });
+        const next = rem.shift();
+        const step = toStep(pos, next);
+        out.push(step);
+        pos = next;
+      }
+      return out;
+    }
+
+    function initSelects() {
+      const startSel = document.getElementById("startSelect");
+      startSel.innerHTML = Object.entries(START_PRESETS).map(([k, v]) => {
+        const lbl = lang === "en" ? v.labelEn : v.label;
+        return `<option value="${k}" ${k === currentStartKey ? "selected" : ""}>${lang === "en" ? "Start" : "出発"}: ${lbl}</option>`;
+      }).join("");
+
+      const bufSel = document.getElementById("bufferSelect");
+      bufSel.innerHTML = [0, 2, 5].map(m =>
+        `<option value="${m}" ${m === extraWalkBufferMin ? "selected" : ""}>+${m}${lang === "en" ? "m" : "分"}</option>`
+      ).join("");
+    }
+
+    function renderAll() {
+      const route = buildRoute();
+      const orderMap = new Map(route.map((s, i) => [s.id, i + 1]));
+
+      const allCoords = [];
+      route.forEach(step => {
+        step.coords.forEach((pt, idx) => {
+          if (idx === 0 && allCoords.length) return;
+          allCoords.push(pt);
+        });
+      });
+
+      const routeSrc = map.getSource("route");
+      if (routeSrc) {
+        routeSrc.setData({
+          type: "FeatureCollection",
+          features: allCoords.length > 1 ? [{ type: "Feature", geometry: { type: "LineString", coordinates: allCoords } }] : []
+        });
+      }
+
+      markers.forEach(m => m.remove());
+      markers = [];
+
+      const gpsEl = document.createElement("div");
+      gpsEl.className = "pin gps-pin";
+      gpsEl.textContent = startPoint.isGps ? "📍 現在地" : `📍 ${lang === "en" ? (startPoint.labelEn || startPoint.label) : startPoint.label}`;
+      markers.push(new maplibregl.Marker({ element: gpsEl }).setLngLat([startPoint.lng, startPoint.lat]).addTo(map));
+
+      const zoom = map.getZoom();
+      SPOTS.forEach(s => {
+        const ord = orderMap.get(s.id);
+        const isCat = s.category === activeCat;
+        if (!ord && !isCat && zoom < 16.9) return;
+
+        const el = document.createElement("div");
+        el.className = `pin ${ord ? "route-pin" : ""} ${!ord && zoom < 17.2 ? "dim" : ""}`;
+        const label = lang === "en" ? s.nameEn : s.name;
+        el.textContent = ord ? `${ord}. ${label}${s.kind === "ride" ? ` ${s.wait}m` : ""}` : `${label}${s.kind === "ride" ? ` ${s.wait}分` : ""}`;
+        el.onclick = () => openDetail(s.id);
+        markers.push(new maplibregl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(map));
+      });
+
+      renderList(route);
+      renderWaitEditor();
+    }
+
+    function renderList(preRoute) {
+      const route = preRoute || buildRoute();
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const listEl = document.getElementById("spotList");
+      const filtered = SPOTS.filter(s => s.category === activeCat && (!q || s.name.toLowerCase().includes(q) || s.nameEn.toLowerCase().includes(q)));
+
+      listEl.innerHTML = filtered.map(s => {
+        const sel = selectedIds.includes(s.id);
+        return `<div class="spot-row">
+          <div onclick="openDetail('${s.id}')" style="cursor:pointer;min-width:0;">
+            <strong>${lang === "en" ? s.nameEn : s.name}</strong>
+            <small>${s.kind === "ride" ? `待ち ${s.wait}分` : "施設・エリア"}</small>
+          </div>
+          <button class="btn-sm ${sel ? "selected" : ""}" onclick="toggleSelect('${s.id}')">${sel ? "解除" : "+ 追加"}</button>
+        </div>`;
+      }).join("");
+
+      const totalMeters = route.reduce((a, b) => a + b.meters, 0);
+      const totalMin = route.reduce((a, b) => a + b.walkMin + b.wait + b.duration, 0);
+      document.getElementById("summaryText").innerHTML = `<span>攻略 ${route.length}件 ／ 約${totalMin}分</span><span>歩行 約${totalMeters}m</span>`;
+
+      document.getElementById("routeList").innerHTML = route.map((s, i) => `
+        <div class="route-step">
+          <div onclick="openDetail('${s.id}')" style="display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer;">
+            <span class="num">${i + 1}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${lang === "en" ? s.nameEn : s.name}</span>
+          </div>
+          <div class="step-btns">
+            <button class="mini-btn" onclick="moveRoute(${i}, -1)">↑</button>
+            <button class="mini-btn" onclick="moveRoute(${i}, 1)">↓</button>
+            <button class="mini-btn done" onclick="doneRoute('${s.id}')">完了</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderWaitEditor() {
+      const manual = loadJson(MANUAL_WAIT_KEY);
+      const el = document.getElementById("waitList");
+      el.innerHTML = SPOTS.filter(s => s.kind === "ride").map(s => {
+        const isMan = Object.prototype.hasOwnProperty.call(manual, s.id);
+        return `<div class="wait-cell ${isMan ? "manual" : ""}">
+          <span title="${s.name}">${isMan ? "✋ " : ""}${lang === "en" ? s.nameEn : s.name}</span>
+          <input type="number" min="0" max="300" value="${s.wait}" onchange="updateWait('${s.id}', this.value)" />
+        </div>`;
+      }).join("");
+    }
+
+    function updateWait(id, val) {
+      const num = Math.max(0, Math.min(300, Number(val) || 0));
+      const s = SPOTS.find(x => x.id === id);
+      if (!s) return;
+      s.wait = num;
+      const manual = loadJson(MANUAL_WAIT_KEY);
+      manual[id] = num;
+      saveJson(MANUAL_WAIT_KEY, manual);
+      renderAll();
+    }
+
+    function resetManualWaits() {
+      try { localStorage.removeItem(MANUAL_WAIT_KEY); } catch (_) {}
+      const cache = loadJson(CACHE_WAIT_KEY);
+      SPOTS.forEach(s => {
+        if (s.kind !== "ride") return;
+        s.wait = typeof cache[s.id] === "number" ? cache[s.id] : (DEFAULT_WAITS[s.id] ?? s.wait);
+      });
+      renderAll();
+    }
+
+    function moveRoute(i, d) {
+      const tIdx = i + d;
+      if (tIdx < 0 || tIdx >= selectedIds.length) return;
+      routeMode = "manual";
+      ["auto", "distance", "manual"].forEach(m => document.getElementById(`m-${m}`)?.classList.toggle("active", m === routeMode));
+      const copy = [...selectedIds];
+      const [item] = copy.splice(i, 1);
+      copy.splice(tIdx, 0, item);
+      selectedIds = copy;
+      renderAll();
+    }
+
+    function doneRoute(id) {
+      const s = SPOTS.find(x => x.id === id);
+      if (s) startPoint = { id: s.id, label: s.name, labelEn: s.nameEn, lng: s.lng, lat: s.lat, isGps: false };
+      selectedIds = selectedIds.filter(x => x !== id);
+      renderAll();
+    }
+
+    function openDetail(id) {
+      const s = SPOTS.find(x => x.id === id);
+      if (!s) return;
+      detailSpotId = id;
+      document.getElementById("detailCat").textContent = s.category.toUpperCase();
+      document.getElementById("detailName").textContent = lang === "en" ? s.nameEn : s.name;
+      document.getElementById("detailMeta").textContent = s.kind === "ride" ? `目安待ち時間: ${s.wait}分 / 体験: ${s.duration}分` : "立ち寄りスポット";
+      document.getElementById("btnDetailToggle").textContent = selectedIds.includes(id) ? "ルートから外す" : "ルートに追加";
+      document.getElementById("detailCard").classList.add("show");
+      map.easeTo({ center: [s.lng, s.lat], duration: 500 });
+    }
+    function closeDetail() { document.getElementById("detailCard").classList.remove("show"); }
+    function toggleSelect(id) {
+      selectedIds = selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : [...selectedIds, id];
+      if (detailSpotId === id) {
+        document.getElementById("btnDetailToggle").textContent = selectedIds.includes(id) ? "ルートから外す" : "ルートに追加";
+      }
+      renderAll();
+    }
+    function toggleSelectedFromDetail() { if (detailSpotId) toggleSelect(detailSpotId); }
+    function setCurrentAsStart() {
+      const s = SPOTS.find(x => x.id === detailSpotId);
+      if (!s) return;
+      startPoint = { id: s.id, label: s.name, labelEn: s.nameEn, lng: s.lng, lat: s.lat, isGps: false };
+      renderAll();
+    }
+    function changeStartPreset(key) {
+      if (!START_PRESETS[key]) return;
+      currentStartKey = key;
+      startPoint = { ...START_PRESETS[key], isGps: false };
+      map.easeTo({ center: [startPoint.lng, startPoint.lat], duration: 500 });
+      renderAll();
+    }
+    function changeWalkBuffer(v) {
+      extraWalkBufferMin = Number(v) || 0;
+      renderAll();
+    }
+    function setCat(cat) {
+      activeCat = cat;
+      document.querySelectorAll(".cat-tab").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
+      renderAll();
+    }
+    function setMode(mode) {
+      routeMode = mode;
+      ["auto", "distance", "manual"].forEach(m => document.getElementById(`m-${m}`)?.classList.toggle("active", m === mode));
+      renderAll();
+    }
+    function toggleDrawer() {
+      const d = document.getElementById("drawer");
+      d.classList.toggle("open");
+      document.getElementById("btnToggleDrawer").classList.toggle("active", d.classList.contains("open"));
+    }
+    function togglePitch() {
+      const next = map.getPitch() > 20 ? 0 : 55;
+      map.easeTo({ pitch: next, duration: 500 });
+    }
+    function toggleLang() {
+      lang = lang === "ja" ? "en" : "ja";
+      document.getElementById("btnLang").textContent = lang === "ja" ? "🌐 EN" : "🌐 JP";
+      initSelects();
+      renderAll();
+    }
+    function togglePickMode() {
+      pickMode = !pickMode;
+      document.getElementById("btnPick").classList.toggle("active", pickMode);
+      document.getElementById("coordToast").classList.toggle("show", pickMode);
+      document.getElementById("map").classList.toggle("picking-mode", pickMode);
+    }
+    function copyLastCoord() {
+      if (lastCoordStr) navigator.clipboard?.writeText(lastCoordStr);
+    }
+    function locateMe() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        startPoint = { id: "gps", label: "現在地", labelEn: "Current Location", lng: pos.coords.longitude, lat: pos.coords.latitude, isGps: true };
+        map.easeTo({ center: [startPoint.lng, startPoint.lat], zoom: 17, duration: 600 });
+        renderAll();
+      }, () => alert("位置情報を取得できませんでした。"), { enableHighAccuracy: true, timeout: 8000 });
+    }
+
+    function applyWaitEntries(entries, kind = "") {
+      const cache = loadJson(CACHE_WAIT_KEY);
+      const manual = loadJson(MANUAL_WAIT_KEY);
+      lastDataKind = kind || lastDataKind;
+      document.getElementById("avgTag").classList.toggle("show", lastDataKind === "statistical_avg");
+
+      let count = 0;
+      Object.entries(entries || {}).forEach(([id, v]) => {
+        const val = typeof v === "object" && v !== null ? v.wait : v;
+        if (typeof val !== "number") return;
+        cache[id] = val;
+        const spot = SPOTS.find(s => s.id === id);
+        if (spot && !Object.prototype.hasOwnProperty.call(manual, id)) {
+          spot.wait = val;
+          count++;
+        }
+      });
+      saveJson(CACHE_WAIT_KEY, cache);
+      return count;
+    }
+
+    async function syncWaitTimes(showAlert = false) {
+      try {
+        const res = await fetch(`${WORKER_API_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const count = applyWaitEntries(data.waits || {}, data.data_kind || "");
+        document.getElementById("statusText").textContent = `Worker同期済: ${count}件`;
+        renderAll();
+        if (showAlert) alert(`待ち時間を更新しました（${count}件反映・手動保護済み）`);
+      } catch (_) {
+        try {
+          const r2 = await fetch(`${WAIT_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (r2.ok) {
+            const d2 = await r2.json();
+            const count = applyWaitEntries(d2.waits || d2, d2.data_kind || "");
+            document.getElementById("statusText").textContent = `JSON反映: ${count}件`;
+            renderAll();
+            if (showAlert) alert(`wait-times.json から反映しました（${count}件）`);
+            return;
+          }
+        } catch (_) {}
+        document.getElementById("statusText").textContent = "オフライン/キャッシュ維持";
+        if (showAlert) alert("待ち時間サーバーに接続できませんでした。");
+      }
+    }
+
+    map.on("click", e => {
+      if (!pickMode) return;
+      const lng = Number(e.lngLat.lng.toFixed(6));
+      const lat = Number(e.lngLat.lat.toFixed(6));
+      lastCoordStr = `lng: ${lng}, lat: ${lat}`;
+      document.getElementById("coordText").textContent = lastCoordStr;
+    });
+
+    map.on("load", () => {
+      initSelects();
+      applyStoredWaits();
+      renderAll();
+      syncWaitTimes(false);
+    });
+    map.on("zoomend", renderAll);
+  </script>
+</body>
+</html>
